@@ -62,7 +62,7 @@ export type ThemeText = {
 
 /** What a theme file writes. Only `id`, `name` and `colors` are required. */
 export type ThemeDefinition = {
-  /** Unique, stable id (saved in settings), e.g. "midnight" */
+  /** Unique, stable id (saved in settings), e.g. "velvet" */
   id: string;
   /** Name shown in the theme picker */
   name: string;

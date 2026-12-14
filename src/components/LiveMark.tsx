@@ -113,9 +113,12 @@ export default function LiveMark({
   color?: string;
   className?: string;
 }) {
-  const { stops } = useTheme().theme.logo;
-  // One colour for the whole mark when the build sets one, as the logo does
-  const mark = color ?? appExtensions.logoMark;
+  const { theme } = useTheme();
+  const { stops } = theme.logo;
+  // One colour for the whole mark when the build sets one, as the logo
+  // does; a light theme keeps its own colours, as the logo does too
+  const mark =
+    color ?? (theme.scheme === "light" ? undefined : appExtensions.logoMark);
   const ringColor = mark ?? logoColorAt(stops, LOGO_BANDS.rings);
   const dotColor = mark ?? logoColorAt(stops, LOGO_BANDS.dot);
   const haloId = `live-mark-halo-${useId().replace(/:/g, "")}`;

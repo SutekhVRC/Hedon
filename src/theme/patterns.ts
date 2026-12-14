@@ -59,6 +59,12 @@ const sigil = (half: string, spine: string) =>
 const SIGIL_A = sigil(SIGIL_HALF_A, "M0-15 1.1-4 .7 6 0 15-.7 6-1.1-4z");
 const SIGIL_B = sigil(SIGIL_HALF_B, "M0-9 1.2 0 0 15-1.2 0z");
 
+// A lightning bolt
+const BOLT = `<path d='M3-12-7 2H-1L-4 12 7-2H1L4-12z'/>`;
+// A snowflake: six branched arms
+const FLAKE_ARM = `<path d='M0 0V-11M-3.2-8.2 0-5.6 3.2-8.2'/>`;
+const SNOWFLAKE = `<g fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'>${[0, 60, 120, 180, 240, 300].map((a) => `<g transform='rotate(${a})'>${FLAKE_ARM}</g>`).join("")}</g>`;
+
 /** One placed copy of a shape: [shape, x, y, rotation in degrees, scale] */
 type Placement = [string, number, number, number, number];
 
@@ -112,7 +118,7 @@ export const patterns = {
     [HEART, 150, 216, 8, 0.45],
   ]),
 
-  // Comfy: soft knitted texture
+  // A soft knitted texture
   knit: KNIT,
 
   // Cute: paw prints with little sparkles
@@ -126,7 +132,7 @@ export const patterns = {
     [STAR, 108, 100, 15, 0.3],
   ]),
 
-  // Fox Den: autumn leaves with a couple of paw prints
+  // Autumn leaves with a couple of paw prints
   "leaves-paws": scatter(240, [
     [LEAF, 40, 40, -35, 1],
     [LEAF, 150, 72, 40, 0.85],
@@ -137,7 +143,7 @@ export const patterns = {
     [PAW, 104, 100, -15, 0.5],
   ]),
 
-  // Midnight: stars of different sizes, dots and a crescent moon
+  // Stars of different sizes, dots and a crescent moon
   starfield: scatter(260, [
     [STAR, 40, 52, 0, 0.6],
     [STAR, 182, 30, 15, 0.35],
@@ -154,7 +160,7 @@ export const patterns = {
     [DOT, 12, 18, 0, 1],
   ]),
 
-  // Hardline: circuit traces
+  // Circuit traces
   circuit: CIRCUIT,
 
   // Neon Kitten: hearts with sparkles
@@ -169,7 +175,7 @@ export const patterns = {
     [STAR, 122, 110, 0, 0.3],
   ]),
 
-  // Hellfire: flames and pitchforks, with hearts and sparks
+  // Flames and pitchforks, with hearts and sparks
   hellfire: scatter(240, [
     [FLAME, 38, 44, -10, 1],
     [FLAME, 174, 96, 14, 0.85],
@@ -197,7 +203,7 @@ export const patterns = {
     [STAR, 132, 214, 0, 0.35],
   ]),
 
-  // Gothic: roses, bats and crescent moons, with drops of blood and stars
+  // Roses, bats and crescent moons, with drops of blood and stars
   gothic: scatter(240, [
     [ROSE, 44, 46, -14, 1.05],
     [BAT, 170, 36, 8, 0.9],
@@ -211,7 +217,7 @@ export const patterns = {
     [STAR, 150, 160, 0, 0.3],
   ]),
 
-  // Heartache: bows, broken hearts, spiderwebs and cybersigils, with tears
+  // Bows, broken hearts, spiderwebs and cybersigils, with tears
   heartache: scatter(240, [
     [BOW, 46, 40, -12, 0.95],
     [BROKEN_HEART, 168, 52, 14, 0.9],
@@ -238,6 +244,59 @@ export const patterns = {
     [STAR, 22, 126, 0, 0.3],
     [STAR, 196, 226, 0, 0.35],
   ]),
+  // Voltage: lightning bolts and sparks
+  voltage: scatter(240, [
+    [BOLT, 40, 44, -14, 1.1],
+    [BOLT, 168, 52, 16, 0.9],
+    [BOLT, 104, 134, -6, 1],
+    [BOLT, 210, 170, 22, 0.8],
+    [BOLT, 46, 196, 10, 0.85],
+    [STAR, 108, 40, 0, 0.45],
+    [STAR, 222, 100, 0, 0.35],
+    [STAR, 24, 120, 0, 0.35],
+    [STAR, 150, 214, 0, 0.4],
+    [DOT, 140, 92, 0, 2.2],
+  ]),
+
+  // Velvet: roses and hearts, with glints of gold
+  velvet: scatter(240, [
+    [ROSE, 44, 46, -14, 1.05],
+    [HEART, 168, 44, 12, 0.7],
+    [ROSE, 196, 160, 18, 0.9],
+    [HEART, 106, 128, -10, 0.85],
+    [ROSE, 60, 188, -6, 0.8],
+    [HEART, 214, 228, 14, 0.5],
+    [STAR, 108, 36, 0, 0.4],
+    [STAR, 222, 96, 0, 0.3],
+    [STAR, 22, 118, 0, 0.35],
+    [STAR, 140, 210, 0, 0.35],
+  ]),
+
+  // Frostbite: snowflakes of different sizes, with sparkles
+  frost: scatter(240, [
+    [SNOWFLAKE, 42, 46, 0, 1.15],
+    [SNOWFLAKE, 170, 40, 15, 0.8],
+    [SNOWFLAKE, 112, 126, 8, 1],
+    [SNOWFLAKE, 208, 168, -10, 0.9],
+    [SNOWFLAKE, 48, 194, 20, 0.75],
+    [STAR, 108, 44, 0, 0.4],
+    [STAR, 224, 96, 0, 0.3],
+    [STAR, 22, 120, 0, 0.3],
+    [STAR, 150, 214, 0, 0.35],
+  ]),
+
+  // Bubblegum: bows, hearts and sparkles
+  bubblegum: scatter(240, [
+    [BOW, 44, 42, -12, 1],
+    [HEART, 168, 46, 14, 0.8],
+    [HEART, 106, 130, -8, 0.95],
+    [BOW, 196, 160, 16, 0.8],
+    [HEART, 52, 192, 12, 0.7],
+    [STAR, 108, 40, 0, 0.45],
+    [STAR, 222, 100, 0, 0.35],
+    [STAR, 24, 120, 0, 0.35],
+    [STAR, 150, 216, 0, 0.4],
+  ]),
 } as const;
 
 export type PatternName = keyof typeof patterns;
@@ -258,6 +317,10 @@ const patternOpacity: Partial<Record<PatternName, number>> = {
   gothic: 0.085,
   heartache: 0.085,
   sigil: 0.085,
+  voltage: 0.085,
+  velvet: 0.085,
+  frost: 0.09,
+  bubblegum: 0.1,
 };
 
 export function patternStrength(name: PatternName) {
