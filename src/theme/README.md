@@ -2,7 +2,7 @@
 
 ## Making a theme
 
-1. Copy `themes/comfy.ts` (or any other theme) to a new file in `themes/`,
+1. Copy `themes/cute.ts` (or any other theme) to a new file in `themes/`,
    e.g. `themes/bunny.ts`.
 2. Change the `id` (must be unique) and `name`, and pick your colours.
 3. That's it. Every file in `themes/` is picked up automatically and shows
@@ -73,9 +73,10 @@ close together. `surface`, `raised` and `border` are pushed further from
 until it reads well on `raised`. Colours that already stand out are left as
 they are. The rule is `readable()` in `defineTheme.ts`.
 
-Tip: for a **light theme**, set `scheme: "light"` and give `onAccent` a dark
-colour. Keep in mind the GitHub and Discord logos in the sidebar are white,
-so they need a darker `background` behind them to stay visible.
+Tip: for a **light theme**, set `scheme: "light"` and give `onAccent` a
+colour that reads on your accents: white on strong ones (as `bubblegum.ts`),
+dark on pastel ones. The white community logos in the status bar turn dark on
+their own.
 
 ## Optional settings
 
@@ -149,15 +150,14 @@ Shadow styles and font stacks live in `styles.ts`. Add an entry to
 | Theme | Shows off |
 |---|---|
 | `hedon.ts` | **The default.** Colours taken from the logo, logo kept in its own colours (custom stops), neon glows, kisses pattern |
-| `comfy.ts` | Warm and neutral: colours, an icon and a knit texture (the simplest template) |
-| `cute.ts` | Pastel colours, cat ears, paws-and-sparkles pattern, paw icon |
-| `midnight.ts` | Minimal: no ears, faint starfield |
-| `fox-den.ts` | Warm palette with fox ears, leaves-and-paws pattern |
-| `hardline.ts` | Brutalist: sharp corners, hard shadows, mono font, circuit pattern, custom logo stops, no logo glow |
+| `cute.ts` | Pastel colours, cat ears, paws-and-sparkles pattern, paw icon (the simplest template) |
 | `neon-kitten.ts` | Neon glows, hearts-and-sparkles pattern, heart icon, kitten ears |
 | `latex.ts` | Glossy black with latex red and chrome silver, gloss shadows, O-rings-chains-and-padlocks pattern, dark `onAccent` for the silver half of gradients |
-| `hellfire.ts` | Crimson and pink on near-black, devil horns, flames-and-pitchforks pattern, flame icon, custom wording and `onAccent` |
-| `dark.ts` | Flat and dark: near-black greys, one pink accent used for both primary and secondary (solid fills instead of gradients), logo in its own colours, no shadows, pattern or logo glow, sans font |
+| `sigil.ts` | Acid green and chrome on blue-black, thorn ears, sigil pattern, sans font, custom logo with `logoGradient` |
+| `voltage.ts` | Electric blue and violet, neon glows, lightning-bolt pattern, sans font, custom wording |
+| `velvet.ts` | Wine and gold, serif font, roses-and-hearts pattern, a gold logo dot |
+| `frostbite.ts` | Ice cyan and frosted white on navy, sharp corners, snowflake pattern |
+| `bubblegum.ts` | **The light theme:** `scheme: "light"`, dark text, white `onAccent`, no logo glow, bows-and-hearts pattern |
 
 ## How it works
 

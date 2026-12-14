@@ -394,19 +394,18 @@ function FeatureTab({
       <span className="grid h-4 min-w-4 place-items-center rounded-full bg-theme-raised px-1 text-[10px] font-semibold tabular-nums text-theme-muted">
         {params}
       </span>
-      {/* Its level, live */}
-      <span className="absolute inset-x-3 bottom-[5px] h-[2px] overflow-hidden rounded-full bg-theme-border/40">
+      {/* Its level, live; the selected tab's track lights up */}
+      <span
+        className={cn(
+          "absolute inset-x-3 bottom-[5px] h-[2px] overflow-hidden rounded-full transition-colors",
+          selected ? "bg-theme-primary/40" : "bg-theme-border/40",
+        )}
+      >
         <span
           className="block h-full rounded-full bg-theme-primary transition-[width] duration-100"
           style={{ width: `${(level ?? 0) * 100}%` }}
         />
       </span>
-      <span
-        className={cn(
-          "absolute inset-x-1 -bottom-px h-0.5 rounded-full bg-theme-primary transition-opacity",
-          selected ? "opacity-100" : "opacity-0",
-        )}
-      />
     </button>
   );
 }

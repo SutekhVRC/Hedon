@@ -45,8 +45,11 @@ export default function Wordmark({
   const { stops, glow } = theme.logo;
   const haloId = `wordmark-halo-${useId().replace(/:/g, "")}`;
   const letters = logoColorAt(stops, LOGO_BANDS.letters);
-  const rings = mark ?? logoColorAt(stops, LOGO_BANDS.rings);
-  const dot = mark ?? logoColorAt(stops, LOGO_BANDS.dot);
+  // A one-colour mark is meant for dark themes (white, say): a light
+  // theme keeps its own colours, which read on its pale background
+  const one = theme.scheme === "light" ? undefined : mark;
+  const rings = one ?? logoColorAt(stops, LOGO_BANDS.rings);
+  const dot = one ?? logoColorAt(stops, LOGO_BANDS.dot);
 
   return (
     <div

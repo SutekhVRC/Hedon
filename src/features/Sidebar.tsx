@@ -571,6 +571,7 @@ function DevicePageGroup({
   const useStatus = page.useStatus ?? useNoStatus;
   const items = useItems();
   const status = useStatus();
+  const ItemIcon = page.ItemIcon;
 
   if (collapsed) {
     return (
@@ -588,6 +589,33 @@ function DevicePageGroup({
         >
           <page.Icon className="h-5 w-5 text-theme-primary" />
         </button>
+        {ItemIcon &&
+          items.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => onOpen(item.id)}
+              aria-pressed={selectedItem === item.id}
+              aria-label={item.label}
+              {...tipAttrs(item.note ?? item.label, {
+                title: item.note ? item.label : undefined,
+                side: "right",
+              })}
+              className={cn(
+                rowClass(selectedItem === item.id, true),
+                "relative",
+              )}
+            >
+              <ItemIcon className="h-5 w-5 text-theme-primary" />
+              {item.noteTone && (
+                <span
+                  className={cn(
+                    "absolute bottom-2 right-3.5 h-2 w-2 rounded-full ring-2 ring-theme-background",
+                    LIGHT_TONE[item.noteTone],
+                  )}
+                />
+              )}
+            </button>
+          ))}
       </>
     );
   }

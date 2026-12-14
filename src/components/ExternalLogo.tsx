@@ -32,6 +32,8 @@ export default function ExternalLogo({
         className={cn(
           className,
           "opacity-60 transition-opacity [button:hover_&]:opacity-100",
+          // The logos are white: dark on a light theme
+          "[.light_&]:invert",
         )}
         src={src}
       />
