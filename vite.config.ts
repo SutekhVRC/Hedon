@@ -5,9 +5,15 @@ import { defineConfig, searchForWorkspaceRoot } from "vite";
 // What this build adds to the app (src/extensions/types.ts): none, unless
 // HEDON_EXTENSIONS names a module whose default export is AppExtensions.
 // That module can import the app's own code through "@/" and "@bindings/".
+// HEDON_EXTENSIONS_FALLBACK names the module loaded instead when the native
+// side asks for it (Extensions::fallback_frontend); none if unset.
 const extensions = process.env.HEDON_EXTENSIONS
   ? path.resolve(process.env.HEDON_EXTENSIONS)
   : null;
+const fallback = process.env.HEDON_EXTENSIONS_FALLBACK
+  ? path.resolve(process.env.HEDON_EXTENSIONS_FALLBACK)
+  : null;
+const none = path.resolve(import.meta.dirname, "./src/extensions/none.ts");
 
 export default defineConfig({
   plugins: [react()],
@@ -16,9 +22,8 @@ export default defineConfig({
     // from its own folder
     dedupe: ["react", "react-dom"],
     alias: {
-      "@extensions":
-        extensions ??
-        path.resolve(import.meta.dirname, "./src/extensions/none.ts"),
+      "@extensions-fallback": fallback ?? none,
+      "@extensions": extensions ?? none,
       "@bindings": path.resolve(import.meta.dirname, "./src-tauri/bindings"),
       "@": path.resolve(import.meta.dirname, "./src"),
     },
@@ -36,6 +41,7 @@ export default defineConfig({
           allow: [
             searchForWorkspaceRoot(process.cwd()),
             path.dirname(extensions),
+            ...(fallback ? [path.dirname(fallback)] : []),
           ],
         }
       : undefined,

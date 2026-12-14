@@ -52,6 +52,15 @@ pub fn hedon_updater_enabled(app_handle: tauri::AppHandle) -> bool {
     app_handle.config().plugins.0.contains_key("updater")
 }
 
+/// Whether the frontend loads its full extensions module, rather than its
+/// fallback (`Extensions::fallback_frontend`). Asked once, at startup.
+#[tauri::command(async)]
+pub fn hedon_extensions_active(
+    frontend: tauri::State<'_, crate::extensions::FrontendExtensions>,
+) -> bool {
+    frontend.0
+}
+
 #[tauri::command(async)]
 pub fn hedon_version(app_handle: tauri::AppHandle) -> String {
     #[cfg(target_os = "windows")]

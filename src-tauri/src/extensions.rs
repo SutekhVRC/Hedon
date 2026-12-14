@@ -18,7 +18,11 @@
  *   session ends (Hedon turned off or reset), while its tasks still run;
  * - where toys' settings are kept (`toy_settings_location`), e.g. per
  *   avatar: Hedon loads and saves a toy's settings there instead of its
- *   default file, and loads them again when the avatar changes.
+ *   default file, and loads them again when the avatar changes;
+ * - which of its frontend's extension modules loads (`fallback_frontend`):
+ *   an app that starts without the parts its full frontend needs can have
+ *   the frontend load its fallback module instead; the frontend asks at
+ *   startup.
  *
  * Tauri only takes one command handler, built at compile time by
  * `generate_handler!`, so an app's commands come with their names: a call
@@ -57,6 +61,7 @@ pub struct Extensions {
     pub(crate) sessions: Vec<Box<dyn SessionExtension>>,
     pub(crate) tray_icon: Option<Image<'static>>,
     pub(crate) toy_settings: Option<ToySettingsLocation>,
+    pub(crate) frontend_fallback: bool,
 }
 
 impl Extensions {
@@ -107,6 +112,15 @@ impl Extensions {
         location: impl Fn(ToySettingsQuery) -> Option<PathBuf> + Send + Sync + 'static,
     ) -> Self {
         self.toy_settings = Some(Arc::new(location));
+        self
+    }
+
+    /// Has the frontend load its fallback extensions module
+    /// (HEDON_EXTENSIONS_FALLBACK, see vite.config.ts; none if unset)
+    /// instead of its full one (HEDON_EXTENSIONS). For an app that starts
+    /// without the commands and sessions its full frontend needs.
+    pub fn fallback_frontend(mut self) -> Self {
+        self.frontend_fallback = true;
         self
     }
 
@@ -252,6 +266,11 @@ impl SessionContext {
         answer.await.unwrap_or_default()
     }
 }
+
+/// Whether the frontend loads its full extensions module rather than its
+/// fallback (see [`Extensions::fallback_frontend`]); asked by
+/// `hedon_extensions_active`.
+pub(crate) struct FrontendExtensions(pub(crate) bool);
 
 /// The handler for a command name, if an app added one.
 pub(crate) fn handler_for<'a>(
