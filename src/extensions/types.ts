@@ -77,6 +77,12 @@ export type ExtensionPage = {
    * the page with that item. A hook: the sidebar calls it on every render.
    */
   useItems?: () => ExtensionItem[];
+  /**
+   * For "devices" pages with items: each item's icon in the narrow
+   * sidebar, as each toy has its own; without one, only the page's icon
+   * shows there
+   */
+  ItemIcon?: ComponentType<{ className?: string }>;
   /** For "devices" pages: a hook giving the state shown on the page's row */
   useStatus?: () => ExtensionPageStatus;
   /**
