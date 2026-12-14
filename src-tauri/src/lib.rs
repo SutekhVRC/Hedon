@@ -95,6 +95,7 @@ pub fn run(context: tauri::Context<tauri::Wry>, extensions: Extensions) {
     let has_updater = context.config().plugins.0.contains_key("updater");
     let tray_icon = extensions.tray_icon;
     let toy_settings = extensions.toy_settings;
+    let frontend_extensions = extensions::FrontendExtensions(!extensions.frontend_fallback);
     // Both read without Hedon's state lock (toy_location.rs)
     let avatar_catalog = hedon_state_pointer.lock().avatar_catalog.clone();
 
@@ -132,7 +133,8 @@ pub fn run(context: tauri::Context<tauri::Wry>, extensions: Extensions) {
         .manage(vcore::config::toy_location::ToySettingsLocations(
             toy_settings,
         ))
-        .manage(avatar_catalog);
+        .manage(avatar_catalog)
+        .manage(frontend_extensions);
     if has_updater {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
     }
@@ -144,6 +146,7 @@ pub fn run(context: tauri::Context<tauri::Wry>, extensions: Extensions) {
         Box::new(tauri::generate_handler![
             frontend_native::hedon_version,
             frontend_native::hedon_updater_enabled,
+            frontend_native::hedon_extensions_active,
             frontend_native::hedon_enable,
             frontend_native::hedon_disable,
             frontend_native::get_hedon_config,

@@ -12,6 +12,7 @@ export const INVOKE = {
   SIMULATE_TOY_FEATURE: "simulate_device_feature",
   VERSION: "hedon_version",
   UPDATER_ENABLED: "hedon_updater_enabled",
+  EXTENSIONS_ACTIVE: "hedon_extensions_active",
   GET_TOY_CONNECTION: "get_toy_connection",
   SET_TOY_CONNECTION: "set_toy_connection",
   SET_SAVED_INTIFACE_ADDRESSES: "set_saved_intiface_addresses",

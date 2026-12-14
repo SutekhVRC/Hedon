@@ -17,6 +17,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@extensions": ["./src/extensions/none.ts"],
+      "@extensions-fallback": ["./src/extensions/none.ts"],
       "@bindings/*": ["./src-tauri/bindings/*"]
     }
   },
