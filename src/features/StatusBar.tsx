@@ -12,6 +12,12 @@ import {
   toyPowerStatus,
 } from "@/components/StatusIcon";
 import {
+  LinkedMark,
+  LitIcon,
+  UpdateArrow,
+  WaitingDots,
+} from "@/components/StatusMarks";
+import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -34,11 +40,13 @@ import VrchatLogo from "../assets/vrchat-192x192.png";
 import { TOOLTIP } from "../data/constants";
 
 /*
- * The status bar along the bottom of the window: how things are, as icons
- * with their light built in (green fine, amber partly, red a problem,
- * grey off), no words. Hover an icon for what its light means; click it
- * for a panel with the details and a link to its settings. Pages show
- * what you set; this shows how it's going.
+ * The status bar along the bottom of the window: how things are, as icons,
+ * no words. An icon is in the theme's colour while fine and grey while
+ * off; the mark's ring turns around it while partly there, and a "!" marks
+ * a problem. An item can show its own sign beside its icon instead
+ * (VRChat's link or waiting dots, About's update arrow). Hover an icon for what it
+ * means; click it for a panel with the details and a link to its
+ * settings. Pages show what you set; this shows how it's going.
  *
  * Saved first (a tick that draws itself on each save), then VRChat, toys,
  * anything an app built on Hedon adds (AppExtensions.statusItems);
@@ -52,13 +60,6 @@ type Props = {
   appName: string;
   canUpdate: boolean;
   nav: StatusBarNav;
-};
-
-const LIGHT: Record<StatusLight, string> = {
-  ok: "bg-theme-success",
-  partial: "bg-theme-warning",
-  problem: "bg-theme-danger",
-  off: "bg-theme-border",
 };
 
 const extensionItems = appExtensions.statusItems ?? [];
@@ -115,7 +116,7 @@ function ExtensionStatus({
   return item ? <StatusIcon item={item} /> : null;
 }
 
-/** An icon with its light (and count), a tip, and a panel on click */
+/** An icon showing how it's going (and a count), a tip, and a panel on click */
 function StatusIcon({ item }: { item: StatusBarItemState }) {
   const [open, setOpen] = useState(false);
   const { Icon } = item;
@@ -127,18 +128,15 @@ function StatusIcon({ item }: { item: StatusBarItemState }) {
           aria-label={`${item.title}: ${item.tip}`}
           {...(open ? {} : tipAttrs(item.tip, { title: item.title }))}
           className={cn(
-            "relative grid h-7 w-7 place-items-center rounded-md text-theme-muted transition-colors hover:bg-theme-raised hover:text-theme-text",
-            open && "bg-theme-raised text-theme-text",
+            "relative flex h-7 min-w-7 items-center justify-center gap-1 rounded-md transition-colors hover:bg-theme-raised",
+            item.mark != null && "px-1.5",
+            open && "bg-theme-raised",
           )}
         >
-          <Icon className="h-4 w-4" />
-          <span
-            className={cn(
-              "absolute bottom-1 right-1 h-[7px] w-[7px] rounded-full ring-2 ring-theme-background",
-              LIGHT[item.light],
-              item.light === "ok" && "status-light-live",
-            )}
-          />
+          <LitIcon light={item.light} plain={item.mark != null} quiet>
+            <Icon className="h-4 w-4" />
+          </LitIcon>
+          {item.mark}
           {item.count != null && (
             <span className="absolute -right-0.5 -top-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-theme-raised px-1 text-[9px] font-bold text-theme-text ring-2 ring-theme-background">
               {item.count}
@@ -153,9 +151,9 @@ function StatusIcon({ item }: { item: StatusBarItemState }) {
         className="w-64 overflow-hidden rounded-xl border border-theme-border bg-theme-raised p-0 text-xs text-theme-text shadow-theme-tooltip"
       >
         <div className="flex items-center gap-2 border-b border-theme-border/60 px-3 py-2 text-sm font-semibold">
-          <span
-            className={cn("h-2 w-2 shrink-0 rounded-full", LIGHT[item.light])}
-          />
+          <LitIcon light={item.light} plain>
+            <Icon className="h-3.5 w-3.5" />
+          </LitIcon>
           {item.title}
         </div>
         <div className="px-3 py-1.5 text-theme-muted">{item.tip}</div>
@@ -298,6 +296,13 @@ function useVrchatItem(nav: StatusBarNav): StatusBarItemState {
   return {
     Icon: VrchatIcon,
     light,
+    // A link while data arrives; dots moving while waiting for it
+    mark:
+      light === "ok" ? (
+        <LinkedMark />
+      ) : light === "partial" ? (
+        <WaitingDots />
+      ) : undefined,
     tip,
     title: "VRChat",
     rows,
@@ -305,11 +310,11 @@ function useVrchatItem(nav: StatusBarNav): StatusBarItemState {
   };
 }
 
-/** Toys: green while any is connected; how many, and any offline */
+/** Toys: lit while any is connected; how many, and any offline */
 function useToysItem(toys: FeVCToy[]): StatusBarItemState {
   const online = toys.filter((t) => t.toy_connected);
   const offline = toys.length - online.length;
-  // Green with any toy connected: people keep toys they don't use at once
+  // Lit with any toy connected: people keep toys they don't use at once
   const light: StatusLight = online.length > 0 ? "ok" : "off";
   const tip =
     toys.length === 0
@@ -327,7 +332,7 @@ function useToysItem(toys: FeVCToy[]): StatusBarItemState {
   };
 }
 
-/** About: the app's name and version; amber when an update is ready */
+/** About: the app's name and version; an arrow when an update is ready */
 function useAboutItem(
   version: string,
   appName: string,
@@ -336,7 +341,8 @@ function useAboutItem(
 ): StatusBarItemState {
   return {
     Icon: AboutIcon,
-    light: canUpdate ? "partial" : "off",
+    light: canUpdate ? "ok" : "off",
+    mark: canUpdate ? <UpdateArrow /> : undefined,
     tip: canUpdate ? "An update is ready" : `Version ${version}`,
     title: appName,
     // The version is the tip already, unless an update is ready

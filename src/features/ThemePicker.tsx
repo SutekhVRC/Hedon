@@ -2,12 +2,13 @@ import { cn } from "@/lib/utils";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { Theme } from "@/theme/types";
 
-/** Small preview card drawn in the theme's own colours */
+/** Small preview card drawn in the theme's own colours and corners */
 function ThemePreview({ theme }: { theme: Theme }) {
   const c = theme.colors;
   const Icon = theme.decorations.icon;
   return (
     <div
+      data-corners={theme.decorations.corners}
       className="flex h-12 items-center gap-2 rounded-md border px-2"
       style={{ background: c.background, borderColor: c.border }}
     >

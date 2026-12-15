@@ -4,7 +4,7 @@ import type { FeFeatureCheck } from "@bindings/FeFeatureCheck";
 import type { FeVCToy } from "@bindings/FeVCToy";
 import type { FeVCToyFeature } from "@bindings/FeVCToyFeature";
 import type { PenetrationSystemType } from "@bindings/PenetrationSystemType";
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 export type { StatusMark, ValueDecoration };
 
 /*
@@ -170,6 +170,12 @@ export type StatusBarItemState = {
   rows?: { label: string; value?: string; status?: StatusMark }[];
   /** A small number on the icon, e.g. how many are connected */
   count?: number;
+  /**
+   * Its own sign of how it's going, beside the icon (e.g. signal bars),
+   * in place of the usual ring and "!". The icon still takes the light's
+   * colour.
+   */
+  mark?: ReactNode;
   /** A link at the foot of its panel */
   link?: { label: string; onClick: () => void };
 };

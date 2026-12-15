@@ -5,19 +5,22 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
  * A page's own list down its left side (Settings' sections, Graphs, Stream
  * overlay): rows like the app's sidebar, so every list reads the same. The
  * chosen row has a line on its left and a tint; small headings in capitals
- * group rows; tools sit in a footer under a line.
+ * group rows; tools sit in a footer, under a line unless it's a bar.
  */
 
 /** The column: rows scroll, the footer stays */
 export function SideList({
   label,
   footer,
+  footerLine = true,
   narrow,
   className,
   children,
 }: {
   label: string;
   footer?: ReactNode;
+  /** The line over the footer (off for a footer that's a bar of its own) */
+  footerLine?: boolean;
   /** Icons only (e.g. a narrow window) */
   narrow?: boolean;
   className?: string;
@@ -36,7 +39,12 @@ export function SideList({
         {children}
       </div>
       {footer && (
-        <div className="flex items-center gap-1 border-t border-theme-border/60 px-2 py-2">
+        <div
+          className={cn(
+            "flex items-center gap-1 px-1.5 py-1",
+            footerLine && "border-t border-theme-border/60",
+          )}
+        >
           {footer}
         </div>
       )}

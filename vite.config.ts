@@ -1,4 +1,5 @@
 import react from "@vitejs/plugin-react-swc";
+import fs from "fs";
 import path from "path";
 import { defineConfig, searchForWorkspaceRoot } from "vite";
 
@@ -14,6 +15,19 @@ const fallback = process.env.HEDON_EXTENSIONS_FALLBACK
   ? path.resolve(process.env.HEDON_EXTENSIONS_FALLBACK)
   : null;
 const none = path.resolve(import.meta.dirname, "./src/extensions/none.ts");
+
+// The project a module belongs to: the nearest folder above it with a
+// package.json. Its own node_modules (libraries only it uses, and their
+// stylesheets) are served from there.
+function projectOf(file: string): string {
+  let dir = path.dirname(file);
+  while (!fs.existsSync(path.join(dir, "package.json"))) {
+    const up = path.dirname(dir);
+    if (up === dir) return path.dirname(file);
+    dir = up;
+  }
+  return dir;
+}
 
 export default defineConfig({
   plugins: [react()],
@@ -35,13 +49,14 @@ export default defineConfig({
   server: {
     port: 1420,
     strictPort: true,
-    // The extensions module may live outside this folder
+    // The extensions module may live outside this folder, in a project
+    // with its own libraries
     fs: extensions
       ? {
           allow: [
             searchForWorkspaceRoot(process.cwd()),
-            path.dirname(extensions),
-            ...(fallback ? [path.dirname(fallback)] : []),
+            projectOf(extensions),
+            ...(fallback ? [projectOf(fallback)] : []),
           ],
         }
       : undefined,

@@ -1,6 +1,6 @@
 import { tipAttrs } from "@/components/HoverTips";
 import { ToySettingsIcon } from "@/components/icons";
-import { LIGHT, SettingsSection } from "@/components/SettingsPage";
+import { SettingsSection } from "@/components/SettingsPage";
 import {
   Popover,
   PopoverContent,
@@ -108,21 +108,36 @@ export default function Toy({
   // form puts it there, as it keeps the motor's settings)
   const [switchSlot, setSwitchSlot] = useState<HTMLDivElement | null>(null);
   const selected = toy.features[clampedIndex];
+  // The toy's strongest motor right now, for its tile
+  const output = toy.toy_connected
+    ? Math.max(
+        0,
+        ...toy.features.map((f) => live.motors.get(motorId(toy, f)) ?? 0),
+      )
+    : 0;
 
   return (
     <div className="flex h-full w-full min-w-0 flex-col text-left text-sm">
       <div className="flex shrink-0 items-center gap-3 pb-3">
+        {/* Connected: the tile fills from the bottom with what the toy is
+            doing, and its icon shakes a little while it runs. Offline: a
+            dashed outline, grey */}
         <div
-          className="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-theme-primary/15 text-theme-primary"
+          className={cn(
+            "relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg transition-colors",
+            toy.toy_connected
+              ? "bg-theme-primary/15 text-theme-primary"
+              : "border border-dashed border-theme-border text-theme-muted",
+          )}
           {...tipAttrs(toy.toy_connected ? "Connected" : "Offline")}
         >
-          <ThemeIcon className="h-5 w-5" />
           <span
-            className={cn(
-              "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-theme-surface",
-              LIGHT[toy.toy_connected ? "ok" : "off"],
-              toy.toy_connected && "status-light-live",
-            )}
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 bg-theme-primary/25 transition-[height] duration-150 ease-out"
+            style={{ height: `${Math.round(output * 100)}%` }}
+          />
+          <ThemeIcon
+            className={cn("relative h-5 w-5", output > 0.02 && "toy-buzz")}
           />
         </div>
         <h1
@@ -379,17 +394,13 @@ function FeatureTab({
         selected ? "text-theme-text" : "text-theme-muted hover:text-theme-text",
       )}
     >
-      <span className="relative">
-        <Icon
-          className={cn("h-4 w-4", selected && on && "text-theme-primary")}
-        />
-        <span
-          className={cn(
-            "absolute -bottom-0.5 -right-1 h-[7px] w-[7px] rounded-full ring-2 ring-theme-surface",
-            LIGHT[on ? "ok" : "off"],
-          )}
-        />
-      </span>
+      {/* On: the icon in the theme's colour; off: faded */}
+      <Icon
+        className={cn(
+          "h-4 w-4 shrink-0",
+          on ? "text-theme-primary" : "opacity-45",
+        )}
+      />
       {label}
       <span className="grid h-4 min-w-4 place-items-center rounded-full bg-theme-raised px-1 text-[10px] font-semibold tabular-nums text-theme-muted">
         {params}
