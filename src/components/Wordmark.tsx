@@ -175,13 +175,16 @@ export function LogoMark({
   mark?: string;
   className?: string;
 }) {
-  const { stops } = useTheme().theme.logo;
+  const { theme } = useTheme();
+  const { stops } = theme.logo;
   const haloId = `logo-mark-halo-${useId().replace(/:/g, "")}`;
+  // Like the wordmark: a light theme keeps its own colours
+  const one = theme.scheme === "light" ? undefined : mark;
   return (
     <svg viewBox="7 7 86 86" className={className} aria-hidden>
       <MarkShapes
-        rings={mark ?? logoColorAt(stops, LOGO_BANDS.rings)}
-        dot={mark ?? logoColorAt(stops, LOGO_BANDS.dot)}
+        rings={one ?? logoColorAt(stops, LOGO_BANDS.rings)}
+        dot={one ?? logoColorAt(stops, LOGO_BANDS.dot)}
         haloId={haloId}
       />
     </svg>
