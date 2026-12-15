@@ -54,6 +54,10 @@ const POLL_EVERY: Duration = Duration::from_secs(3);
 /// Failed requests in a row (the poll, then the lookup) before VRChat
 /// counts as gone.
 const MISSES_UNTIL_GONE: u8 = 2;
+/// Unanswered polls in a row before the catalog shows VRChat as not found.
+/// VRChat can be found but not answer (while a world loads), and showing
+/// each try would flicker between reading and not found.
+const SILENT_UNTIL_SEARCHING: u8 = 2;
 /// When to read the parameters again after an avatar change: VRChat may
 /// still be loading it, so the first read can be incomplete.
 const REREAD_AFTER_CHANGE: [Duration; 3] = [
@@ -440,6 +444,25 @@ impl Presence {
     }
 }
 
+/// Whether a found VRChat has stopped answering for long enough to show it
+/// as not found. Finding it again doesn't count as an answer.
+#[derive(Default)]
+struct Silence {
+    polls: u8,
+}
+
+impl Silence {
+    fn answered(&mut self) {
+        self.polls = 0;
+    }
+
+    /// A poll went unanswered. True once it's time to show "not found".
+    fn missed(&mut self) -> bool {
+        self.polls = self.polls.saturating_add(1);
+        self.polls >= SILENT_UNTIL_SEARCHING
+    }
+}
+
 impl Default for AvatarCatalog {
     fn default() -> Self {
         Self {
@@ -553,6 +576,7 @@ async fn run(catalog: AvatarCatalog, on_change: OnChange, on_avatar: OnAvatar) {
     let mut avatar_id: Option<String> = None;
     let mut rereads: Vec<Instant> = Vec::new();
     let mut presence = Presence { misses: 0 };
+    let mut silence = Silence::default();
     // Logged once until VRChat is really gone: while a world loads, VRChat
     // can be found but not answer, so it's found again every second
     let mut found_logged = false;
@@ -568,7 +592,8 @@ async fn run(catalog: AvatarCatalog, on_change: OnChange, on_avatar: OnAvatar) {
                     presence.answered(&catalog.present);
                     *catalog.endpoint.lock() = Some(found);
                     avatar_id = None;
-                    catalog.set(CatalogState::Reading, &on_change);
+                    // Reading starts once it answers (below), so a VRChat that's
+                    // found but silent doesn't flicker
                 }
                 _ => {
                     found_logged = false;
@@ -584,19 +609,29 @@ async fn run(catalog: AvatarCatalog, on_change: OnChange, on_avatar: OnAvatar) {
         let current = match discovery::node(&endpoint, AVATAR_CHANGE_PATH, TIMEOUT).await {
             Ok(node) => {
                 presence.answered(&catalog.present);
+                silence.answered();
                 avatar_id_of(&node)
             }
             Err(e) => {
                 debug!("Avatar catalog: VRChat stopped answering: {}", e);
                 presence.missed(&catalog.present);
                 *catalog.endpoint.lock() = None;
-                catalog.set(CatalogState::Searching, &on_change);
+                if silence.missed() {
+                    catalog.set(CatalogState::Searching, &on_change);
+                }
+                // A pause before looking again, so a silent VRChat isn't asked
+                // over and over
+                wait(&catalog.refresh, Instant::now() + POLL_EVERY).await;
                 continue;
             }
         };
 
         let now = Instant::now();
-        let changed = current != avatar_id;
+        let lost = matches!(
+            *catalog.state.lock(),
+            CatalogState::Looking | CatalogState::Searching
+        );
+        let changed = current != avatar_id || lost;
         if changed {
             if current.as_deref().is_some_and(|id| catalog.note_avatar(id)) {
                 on_avatar();
@@ -696,6 +731,21 @@ mod tests {
         presence.missed(&present);
         assert!(!rx.has_changed().unwrap(), "already gone");
     }
+
+    #[test]
+    fn a_found_but_silent_vrchat_settles_on_not_found() {
+        let mut silence = Silence::default();
+        // One slow answer (a world loading) changes nothing
+        assert!(!silence.missed());
+        silence.answered();
+        assert!(!silence.missed());
+        // Still silent, so not found, and it stays that way
+        assert!(silence.missed());
+        assert!(silence.missed());
+        silence.answered();
+        assert!(!silence.missed());
+    }
+
     use crate::toy_handling::input_processor::penetration_systems::sps::{Format, ZoneKind};
 
     fn param(name: &str, kind: ParamKind) -> AvatarParam {
