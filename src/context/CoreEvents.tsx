@@ -251,20 +251,24 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  async function startScan() {
+  /** Starts a scan. `quietWithoutToys`: say nothing if there's no toy
+   * service to scan with (when VRChat asks, not the user) */
+  async function startScan(quietWithoutToys = false) {
     // Starting a scan while Hedon is briefly off would start listening
     await reconnecting.current?.catch(() => null);
     try {
       await invoke(INVOKE.START_SCAN);
       setIsScanning(true);
     } catch (e) {
+      if (quietWithoutToys && errorCode(e) === "ToyServiceNotRunning") return;
       toast.error(`Could not start scan!\n${errorText(e)}`);
     }
   }
 
-  // Used when VRChat asks Hedon to turn on and scan (avatar parameter)
+  // Used when VRChat asks Hedon to turn on and scan (avatar parameter).
+  // Hedon turns on without a toy service too, so only the scan is skipped
   async function enableAndStartScan() {
-    if (await enable()) await startScan();
+    if (await enable()) await startScan(true);
   }
 
   async function stopScan() {
