@@ -117,12 +117,21 @@ html[data-art] {
 
 /*
  * decorations.corners = "sharp": square off every rounded corner, including
- * switches, pills and the scrollbar, for brutalist themes.
+ * switches, pills and the scrollbar, for brutalist themes. Something drawn
+ * in another theme's shape (Settings' theme previews) says so with its own
+ * data-corners, and keeps it whatever the app's theme is.
  */
-html[data-corners="sharp"] *,
-html[data-corners="sharp"] *::before,
-html[data-corners="sharp"] *::after,
-html[data-corners="sharp"] .scrollbar::-webkit-scrollbar-thumb {
+html[data-corners="sharp"]
+  :not([data-corners="round"], [data-corners="round"] *),
+html[data-corners="sharp"]
+  :not([data-corners="round"], [data-corners="round"] *)::before,
+html[data-corners="sharp"]
+  :not([data-corners="round"], [data-corners="round"] *)::after,
+html[data-corners="sharp"] .scrollbar::-webkit-scrollbar-thumb,
+:not(html)[data-corners="sharp"],
+:not(html)[data-corners="sharp"] *,
+:not(html)[data-corners="sharp"] *::before,
+:not(html)[data-corners="sharp"] *::after {
   border-radius: 0 !important;
 }
 /* ...but not sticky headings: square, WebKitGTK paints them black after the
@@ -253,21 +262,111 @@ html[data-corners="sharp"] .wordmark-badge {
     filter: drop-shadow(0 0 0 rgb(var(--theme-success) / 0));
   }
 }
-.status-light-live {
-  animation: status-light-breathe 2.4s ease-in-out infinite;
+/* The mark's ring turning around an icon while something is on its way
+   (src/components/StatusMarks.tsx) */
+.status-turning {
+  animation: status-turn 6s linear infinite;
 }
-@keyframes status-light-breathe {
+@keyframes status-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* VRChat's dots in the status bar while waiting for its data: each rises
+   and brightens in turn (src/components/StatusMarks.tsx) */
+.live-dots > span {
+  opacity: 0.45;
+  animation: live-dot 1.5s ease-in-out infinite;
+}
+.live-dots > span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.live-dots > span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes live-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.45;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-1.5px);
+  }
+}
+/* A toy's icon while its motors run: a shake too small to look at, there
+   to be felt (src/features/Toy.tsx) */
+.toy-buzz {
+  animation: toy-buzz 0.18s steps(2) infinite;
+}
+@keyframes toy-buzz {
   50% {
-    box-shadow:
-      0 0 0 2px rgb(var(--theme-background)),
-      0 0 6px 1px rgb(var(--theme-success) / 0.8);
+    transform: translate(0.5px, -0.5px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .status-saved,
   .status-saved .status-saved-tick,
-  .status-light-live {
+  .status-turning,
+  .live-dots > span,
+  .toy-buzz {
     animation: none;
+  }
+}
+
+/*
+ * The app's switch (src/layout/Switch.tsx), a flat raised key saying ON or
+ * OFF with its lamp line lit when on. Sized in em, so the switch's size sets
+ * its font size. --sw-on is its "on" colour (the accent, or green for the
+ * app's own on/off).
+ */
+.hedon-switch {
+  width: 1.9em;
+  height: 1.125em;
+  border-radius: 0.3em;
+  background: rgb(var(--theme-raised));
+  transition: background-color 0.2s;
+}
+.hedon-switch .sw-label {
+  position: absolute;
+  inset-inline: 0;
+  top: 0.19em;
+  text-align: center;
+  font-size: 0.47em;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: rgb(var(--theme-muted));
+  transition: color 0.2s;
+}
+.hedon-switch .sw-lamp {
+  position: absolute;
+  left: 0.44em;
+  right: 0.44em;
+  bottom: 0.25em;
+  height: 0.125em;
+  border-radius: 0.125em;
+  background: rgb(var(--theme-border));
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+.hedon-switch[data-state="checked"] {
+  background: rgb(var(--sw-on) / 0.15);
+}
+.hedon-switch[data-state="checked"] .sw-label {
+  color: rgb(var(--theme-text));
+}
+.hedon-switch[data-state="checked"] .sw-lamp {
+  background: rgb(var(--sw-on));
+  box-shadow: 0 0 0.3em rgb(var(--sw-on) / 0.8);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hedon-switch,
+  .hedon-switch * {
+    transition: none !important;
   }
 }
 

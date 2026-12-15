@@ -398,3 +398,17 @@ export const StatusFailedIcon = makeIcon(
   "",
   "",
 );
+/** A panel with its side column: folding the column away */
+export const CollapseIcon = makeIcon(
+  "CollapseIcon",
+  '<rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="M9 4v16"/>',
+  '<path d="M16 9.5 13.5 12 16 14.5"/>',
+  "",
+);
+/** A panel with its side column: opening the column again */
+export const ExpandIcon = makeIcon(
+  "ExpandIcon",
+  '<rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="M9 4v16"/>',
+  '<path d="M13.5 9.5 16 12 13.5 14.5"/>',
+  "",
+);

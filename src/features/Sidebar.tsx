@@ -1,11 +1,14 @@
 import { tipAttrs } from "@/components/HoverTips";
 import {
+  CollapseIcon,
   DiagnosticsIcon,
+  ExpandIcon,
   LookForToysIcon,
   SettingsIcon,
   ToysIcon,
 } from "@/components/icons";
 import { StatusIcon, toyPowerStatus } from "@/components/StatusIcon";
+import { BatteryBar, UpdateArrow } from "@/components/StatusMarks";
 import Wordmark, { LogoMark } from "@/components/Wordmark";
 import { useCoreEventContext } from "@/context/CoreEvents";
 import { PANIC_HOTKEY } from "@/data/constants";
@@ -22,7 +25,6 @@ import { mix } from "@/theme/color";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { FeVCToy } from "@bindings/FeVCToy";
 import type { ToyPower } from "@bindings/ToyPower";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { type ComponentType, type ReactNode, useEffect, useState } from "react";
 
 type SidebarProps = {
@@ -198,10 +200,10 @@ export default function Sidebar({
           )}
         >
           {collapsed ? (
-            <PanelLeftOpen className="h-5 w-5" />
+            <ExpandIcon className="h-5 w-5" />
           ) : (
             <>
-              <PanelLeftClose className="h-4 w-4 shrink-0" />
+              <CollapseIcon className="h-4 w-4 shrink-0" />
               <span className="min-w-0 flex-1 truncate">Collapse</span>
             </>
           )}
@@ -347,14 +349,7 @@ function ToyRow({
         : power === "Pending"
           ? "battery pending"
           : "offline";
-  const light = (
-    <span
-      className={cn(
-        "h-[7px] w-[7px] shrink-0 rounded-full",
-        toy.toy_connected ? "bg-theme-success" : "bg-theme-border",
-      )}
-    />
-  );
+  const tint = toy.toy_connected ? "text-theme-primary" : "text-theme-muted";
 
   if (collapsed) {
     return (
@@ -365,16 +360,13 @@ function ToyRow({
         {...tipAttrs(powerText, { title: toy.toy_name, side: "right" })}
         className={cn(rowClass(selected, true), "relative")}
       >
-        <ToysIcon
-          className={cn(
-            "h-5 w-5",
-            toy.toy_connected ? "text-theme-primary" : "text-theme-muted",
-          )}
-        />
+        <ToysIcon className={cn("h-5 w-5", tint)} />
+        {/* Its battery as a short bar under the icon */}
         {battery !== null && (
-          <span
-            className="absolute bottom-2 right-3.5 h-2 w-2 rounded-full ring-2 ring-theme-background"
-            style={{ background: mix(colors.danger, colors.success, battery) }}
+          <BatteryBar
+            level={battery}
+            color={mix(colors.danger, colors.success, battery)}
+            className="absolute bottom-1 left-1/2 -translate-x-1/2"
           />
         )}
       </button>
@@ -387,7 +379,8 @@ function ToyRow({
       aria-pressed={selected}
       className={rowClass(selected, false)}
     >
-      {light}
+      {/* One icon: its battery or state, where other rows have theirs */}
+      <PowerLabel power={toy.toy_power} />
       <span
         className={cn(
           "min-w-0 flex-1 truncate",
@@ -396,7 +389,6 @@ function ToyRow({
       >
         {toy.toy_name}
       </span>
-      <PowerLabel power={toy.toy_power} />
     </button>
   );
 }
@@ -509,36 +501,42 @@ const NOTE_TONE: Record<NoteTone, string> = {
   danger: "text-theme-danger",
 };
 
-const LIGHT_TONE: Record<NoteTone, string> = {
-  success: "bg-theme-success status-light-live",
-  warning: "bg-theme-warning",
-  danger: "bg-theme-danger",
+/** A device's icon colour from its note: the theme's while fine (as a
+ * connected toy's), amber or red otherwise, grey without a note */
+const ICON_TONE: Record<NoteTone, string> = {
+  success: "text-theme-primary",
+  warning: "text-theme-warning",
+  danger: "text-theme-danger",
 };
+const iconTone = (tone?: NoteTone) =>
+  tone ? ICON_TONE[tone] : "text-theme-muted";
 
-/** A device row's light, as a toy row's: its note's colour, grey without */
-function NoteLight({ tone }: { tone?: NoteTone }) {
+/**
+ * A row's one icon, at its start: its state's icon if it has one (else the
+ * page's), coloured by its tone, its note as the tip
+ */
+function RowLead({
+  Icon,
+  tone,
+  note,
+}: {
+  Icon: ComponentType<{ className?: string }>;
+  tone?: NoteTone;
+  note?: string;
+}) {
   return (
     <span
-      className={cn(
-        "h-[7px] w-[7px] shrink-0 rounded-full",
-        tone ? LIGHT_TONE[tone] : "bg-theme-border",
-      )}
-    />
+      className="grid shrink-0 place-items-center"
+      {...(note ? tipAttrs(note) : {})}
+    >
+      <Icon className={cn("h-3.5 w-3.5", iconTone(tone))} />
+    </span>
   );
 }
 
-/** A row's note at its end, coloured by its tone (an icon, if it has one) */
-function RowNote({
-  note,
-  tone,
-  Icon,
-}: {
-  note?: string;
-  tone?: NoteTone;
-  Icon?: ComponentType<{ className?: string }>;
-}) {
+/** A row's note at its end as words, coloured by its tone */
+function RowNote({ note, tone }: { note?: string; tone?: NoteTone }) {
   if (!note) return null;
-  if (Icon) return <StatusIcon Icon={Icon} tone={tone} tip={note} />;
   return (
     <span
       className={cn(
@@ -572,6 +570,7 @@ function DevicePageGroup({
   const items = useItems();
   const status = useStatus();
   const ItemIcon = page.ItemIcon;
+  const RowIcon = ItemIcon ?? page.Icon;
 
   if (collapsed) {
     return (
@@ -605,15 +604,14 @@ function DevicePageGroup({
                 "relative",
               )}
             >
-              <ItemIcon className="h-5 w-5 text-theme-primary" />
-              {item.noteTone && (
-                <span
-                  className={cn(
-                    "absolute bottom-2 right-3.5 h-2 w-2 rounded-full ring-2 ring-theme-background",
-                    LIGHT_TONE[item.noteTone],
-                  )}
-                />
-              )}
+              <ItemIcon
+                className={cn(
+                  "h-5 w-5",
+                  item.noteTone
+                    ? ICON_TONE[item.noteTone]
+                    : "text-theme-primary",
+                )}
+              />
             </button>
           ))}
       </>
@@ -630,15 +628,17 @@ function DevicePageGroup({
         aria-pressed={selectedItem === null}
         className={rowClass(selectedItem === null, false)}
       >
-        <NoteLight tone={status.noteTone} />
+        <RowLead
+          Icon={status.noteIcon ?? page.Icon}
+          tone={status.noteTone}
+          note={status.note}
+        />
         <span className="min-w-0 flex-1 truncate">
           {page.group ? (page.shortLabel ?? page.label) : page.label}
         </span>
-        <RowNote
-          note={status.note}
-          tone={status.noteTone}
-          Icon={status.noteIcon}
-        />
+        {!status.noteIcon && (
+          <RowNote note={status.note} tone={status.noteTone} />
+        )}
       </button>
       {items.map((item) => (
         <button
@@ -647,9 +647,13 @@ function DevicePageGroup({
           aria-pressed={selectedItem === item.id}
           className={cn(rowClass(selectedItem === item.id, false), "pl-7")}
         >
-          <NoteLight tone={item.noteTone} />
+          <RowLead
+            Icon={item.noteIcon ?? RowIcon}
+            tone={item.noteTone}
+            note={item.note}
+          />
           <span className="min-w-0 flex-1 truncate">{item.label}</span>
-          <RowNote note={item.note} tone={item.noteTone} Icon={item.noteIcon} />
+          {!item.noteIcon && <RowNote note={item.note} tone={item.noteTone} />}
         </button>
       ))}
     </>
@@ -674,7 +678,7 @@ function NavRow({
   tipSide?: "right";
   selected: boolean;
   onClick: () => void;
-  /** A small green light on its icon (e.g. an update is ready) */
+  /** A small arrow on its icon: an update is ready */
   light?: boolean;
 }) {
   return (
@@ -698,7 +702,7 @@ function NavRow({
           )}
         />
         {light && (
-          <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-theme-success ring-2 ring-theme-background" />
+          <UpdateArrow className="absolute -right-2 -top-1.5 h-2.5 w-2.5" />
         )}
       </span>
       {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}

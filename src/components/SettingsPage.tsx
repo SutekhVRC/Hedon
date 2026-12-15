@@ -1,5 +1,6 @@
 import { tipAttrs } from "@/components/HoverTips";
 import { SideList, SideListItem } from "@/components/SideList";
+import { LitIcon } from "@/components/StatusMarks";
 import { INVOKE } from "@/data/constants";
 import type { StatusLight } from "@/extensions/types";
 import IconButton from "@/layout/IconButton";
@@ -41,14 +42,6 @@ export type SettingsSectionDef = {
   body: ReactNode;
   /** Beside the heading, on the right (e.g. a status) */
   aside?: ReactNode;
-};
-
-/** The lights, as on the status bar */
-export const LIGHT: Record<StatusLight, string> = {
-  ok: "bg-theme-success",
-  partial: "bg-theme-warning",
-  problem: "bg-theme-danger",
-  off: "bg-theme-border",
 };
 
 const SearchContext = createContext("");
@@ -293,7 +286,9 @@ export type SettingTip = string | { text: string; link?: string };
 /**
  * One setting: a small quiet icon, label (tip on hover), a few muted words,
  * and the control on the right. Under the pointer the row lights up with a line on
- * its left. `light` puts a status light on the icon tile.
+ * its left. `light` shows how it's going on the icon, as on the status
+ * bar: its colour, the mark's ring turning while partly there, a "!" on a
+ * problem.
  */
 export function SettingsRow({
   icon: RowIcon,
@@ -343,15 +338,12 @@ export function SettingsRow({
           className="relative grid h-[18px] w-[18px] shrink-0 place-items-center text-theme-muted transition-colors group-hover/row:text-theme-secondary"
           {...(light && lightTip ? tipAttrs(lightTip) : {})}
         >
-          <RowIcon className="h-4 w-4" />
-          {light && (
-            <span
-              className={cn(
-                "absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-theme-surface",
-                LIGHT[light],
-                light === "ok" && "status-light-live",
-              )}
-            />
+          {light && light !== "off" ? (
+            <LitIcon light={light} cutout="ring-theme-surface">
+              <RowIcon className="h-4 w-4" />
+            </LitIcon>
+          ) : (
+            <RowIcon className="h-4 w-4" />
           )}
         </span>
         <div className="min-w-0 flex-1">

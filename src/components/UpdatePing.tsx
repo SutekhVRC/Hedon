@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { UpdateArrow } from "./StatusMarks";
 
 export default function UpdatePing({
   children,
@@ -10,11 +11,9 @@ export default function UpdatePing({
   return (
     <div className={`relative select-none ${canUpdate && "cursor-pointer"}`}>
       {children}
+      {/* An update is ready: a small arrow, no pinging light */}
       {canUpdate && (
-        <>
-          <div className="absolute right-0 top-0 h-2 w-2 animate-ping rounded-full bg-theme-success" />
-          <div className="absolute right-0 top-0 h-2 w-2 rounded-full bg-theme-success" />
-        </>
+        <UpdateArrow className="absolute -right-1 -top-1 h-2.5 w-2.5" />
       )}
     </div>
   );
