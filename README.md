@@ -20,7 +20,7 @@
 <p align="center">
   <a href="https://github.com/SutekhVRC/Hedon/releases/latest"><b>Download</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/SutekhVRC/Hedon/wiki"><b>Wiki</b></a>
+  <a href="https://hedon.sutekh.gay/guide/"><b>Guide</b></a>
   &nbsp;·&nbsp;
   <a href="https://discord.gg/C8ACSGSyfq"><b>Discord</b></a>
   &nbsp;·&nbsp;
@@ -40,7 +40,7 @@
 ## Why Hedon
 
 - **Nothing in between, so lower latency.** [Buttplug.io](https://buttplug.io/) is built in: Hedon talks to your toys over Bluetooth itself, so every command goes straight to the toy instead of through another app, and there's nothing extra to start. Works with [hundreds of toys](https://iostindex.com/?filter0ButtplugSupport=4).
-- **Intiface Central works too.** Prefer it, or no Bluetooth on your PC? Connect through [Intiface Central](https://github.com/SutekhVRC/Hedon/wiki/Intiface-Central) on your computer or phone instead.
+- **Intiface Central works too.** Prefer it, or no Bluetooth on your PC? Connect through [Intiface Central](https://hedon.sutekh.gay/guide/intiface-central/) on your computer or phone instead.
 - **SPS and TPS built in.** SPS 3, older SPS (even mixed) and TPS, with depth, touch and frot. Or drive toys from any avatar parameter you like.
 - **Easy to set up.** It finds VRChat by itself (alongside your other OSC apps), a checklist walks you through your first toy, and it suggests your avatar's own parameters as you type, warning you if one doesn't exist. A Test button and live diagnostics show what's happening without guesswork.
 - **Safe by design.** A panic stop that is always one press away (button, **Ctrl + Alt + P**, tray or avatar menu) and a master intensity for every toy.
@@ -48,10 +48,10 @@
 
 ## Getting started
 
-1. **Get a toy** that [Buttplug.io supports](https://iostindex.com/?filter0ButtplugSupport=4) and [connect it](https://github.com/SutekhVRC/Hedon/wiki/Connecting-Toys).
+1. **Get a toy** that [Buttplug.io supports](https://iostindex.com/?filter0ButtplugSupport=4) and [connect it](https://hedon.sutekh.gay/guide/connecting-toys/).
 2. **Install Hedon** from the [latest release](https://github.com/SutekhVRC/Hedon/releases/latest): the installer on Windows, or the AppImage, `.deb` or `.rpm` on Linux.
-3. **Set up your avatar** with SPS, TPS or your own contacts: [Avatar Setup](https://github.com/SutekhVRC/Hedon/wiki/Avatar-Setup).
-4. **Turn Hedon on and look for toys.** The [App Setup](https://github.com/SutekhVRC/Hedon/wiki/Hedon-App-Setup) guide walks you through the rest.
+3. **Set up your avatar** with SPS, TPS or your own contacts: [Avatar Setup](https://hedon.sutekh.gay/guide/avatar-setup/).
+4. **Turn Hedon on and look for toys.** The [App Setup](https://hedon.sutekh.gay/guide/app-setup/) guide walks you through the rest.
 
 ## Features
 
@@ -61,7 +61,7 @@
 
 - **Per-motor tuning:** output range, idle speed, flip input, and Smooth, Rate and Constant modes. Rate follows how fast you stroke.
 - **Input filters** choose which sockets or plugs drive each toy.
-- **In-game control** with the [OSC API](https://github.com/SutekhVRC/Hedon/wiki/Advanced-Features): turn Hedon on or off, panic stop, and switch toys by anatomy from your avatar menu.
+- **In-game control** with the [OSC API](https://hedon.sutekh.gay/guide/osc-api/): turn Hedon on or off, panic stop, and switch toys by anatomy from your avatar menu.
 - **Battery levels** sent back to VRChat for your avatar to show.
 - **Live diagnostics:** see every parameter VRChat sends and what each toy makes of it, without a separate OSC tool.
 - **Themes,** a tray menu with live status, scanning again when a toy drops, and desktop notifications.
@@ -72,21 +72,21 @@
 
 ## Documentation
 
-All guides live on the [wiki](https://github.com/SutekhVRC/Hedon/wiki):
+Every guide is on [Hedon's website](https://hedon.sutekh.gay/guide/).
 
 | Guide | What it covers |
 |---|---|
-| [App Setup](https://github.com/SutekhVRC/Hedon/wiki/Hedon-App-Setup) | A tour of the app and first-time setup |
-| [Connecting Toys](https://github.com/SutekhVRC/Hedon/wiki/Connecting-Toys) | Bluetooth requirements, finding toys and common Bluetooth issues |
-| [Intiface Central](https://github.com/SutekhVRC/Hedon/wiki/Intiface-Central) | Using Intiface Central (desktop or phone) instead of this computer's Bluetooth |
-| [Avatar Setup](https://github.com/SutekhVRC/Hedon/wiki/Avatar-Setup) | OSC, custom setups, SPS and TPS |
-| [Toy Options](https://github.com/SutekhVRC/Hedon/wiki/Toy-Options-List) | Every per-toy and per-motor setting |
-| [Settings](https://github.com/SutekhVRC/Hedon/wiki/Hedon-Settings) | Every app setting |
-| [OSC API](https://github.com/SutekhVRC/Hedon/wiki/Advanced-Features) | Parameters to control Hedon from inside VRChat |
-| [Panic Stop](https://github.com/SutekhVRC/Hedon/wiki/Panic-Stop) | Stopping every toy at once |
-| [Themes](https://github.com/SutekhVRC/Hedon/wiki/Themes) | The app's themes |
-| [Diagnostics](https://github.com/SutekhVRC/Hedon/wiki/Diagnostics) | Checking what VRChat sends and what your toys make of it |
-| [FAQ](https://github.com/SutekhVRC/Hedon/wiki/FAQ) | App, connection and avatar configuration issues |
+| [App setup](https://hedon.sutekh.gay/guide/app-setup/) | A tour of the app and first-time setup |
+| [Connecting toys](https://hedon.sutekh.gay/guide/connecting-toys/) | Bluetooth requirements, finding toys and common Bluetooth issues |
+| [Intiface Central](https://hedon.sutekh.gay/guide/intiface-central/) | Using Intiface Central (desktop or phone) instead of this computer's Bluetooth |
+| [Avatar setup](https://hedon.sutekh.gay/guide/avatar-setup/) | OSC, custom setups, SPS and TPS |
+| [Toy options](https://hedon.sutekh.gay/guide/toy-options/) | Every per-toy and per-motor setting |
+| [Settings](https://hedon.sutekh.gay/guide/settings/) | Every app setting |
+| [OSC API](https://hedon.sutekh.gay/guide/osc-api/) | Parameters to control Hedon from inside VRChat |
+| [Panic stop](https://hedon.sutekh.gay/guide/panic-stop/) | Stopping every toy at once |
+| [Themes](https://hedon.sutekh.gay/guide/themes/) | The app's themes |
+| [Diagnostics](https://hedon.sutekh.gay/guide/diagnostics/) | Checking what VRChat sends and what your toys make of it |
+| [FAQ](https://hedon.sutekh.gay/guide/faq/) | App, connection and avatar configuration issues |
 
 ## Community
 

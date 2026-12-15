@@ -164,12 +164,13 @@ pub enum FeSafetyEvent {
 #[ts(export)]
 pub enum FeBrowserLink {
     Github,
-    GithubWiki,
+    /// The guide on Hedon's website
+    Guide,
     VRChatGroup,
     Discord,
     ToyOptions,
     FeatureOptions,
-    /// The wiki's page on Intiface Central (Settings > Toys > Toy connection)
+    /// The guide's page on Intiface Central (Settings > Toys > Toy connection)
     IntifaceCentral,
 }
 

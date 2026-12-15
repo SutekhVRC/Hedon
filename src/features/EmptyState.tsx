@@ -190,13 +190,13 @@ function Step({
 }
 
 /*
- * Opens the Hedon wiki, which has every setup guide (avatar setup,
+ * Opens Hedon's guide, which has every setup guide (avatar setup,
  * connecting toys, app setup).
  */
 function GuidesButton() {
   async function openGuides() {
     try {
-      const link: FeBrowserLink = "GithubWiki";
+      const link: FeBrowserLink = "Guide";
       await invoke(INVOKE.OPEN_BROWSER, { link });
     } catch (e) {
       toast.error(`Could not open browser\n${errorText(e)}`);
