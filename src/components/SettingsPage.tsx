@@ -287,7 +287,7 @@ export function SettingsSection({
   );
 }
 
-/** A setting's explanation: text, and maybe a guide in the wiki */
+/** A setting's explanation: text, and maybe a part of the guide */
 export type SettingTip = string | { text: string; link?: string };
 
 /**

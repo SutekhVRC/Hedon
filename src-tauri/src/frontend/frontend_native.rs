@@ -321,17 +321,13 @@ pub fn open_default_browser(link: FeBrowserLink) -> Result<(), VCFeError> {
     let url = match link {
         FeBrowserLink::Discord => "https://discord.gg/C8ACSGSyfq",
         FeBrowserLink::Github => "https://github.com/SutekhVRC/Hedon",
-        FeBrowserLink::GithubWiki => "https://github.com/SutekhVRC/Hedon/wiki",
+        FeBrowserLink::Guide => "https://hedon.sutekh.gay/guide/",
         FeBrowserLink::VRChatGroup => "https://vrc.group/VIBE.9503",
-        FeBrowserLink::ToyOptions => {
-            "https://github.com/SutekhVRC/Hedon/wiki/Toy-Options-List#toy-options"
-        }
+        FeBrowserLink::ToyOptions => "https://hedon.sutekh.gay/guide/toy-options/#toy-settings",
         FeBrowserLink::FeatureOptions => {
-            "https://github.com/SutekhVRC/Hedon/wiki/Toy-Options-List#toy-feature-options"
+            "https://hedon.sutekh.gay/guide/toy-options/#motor-settings"
         }
-        FeBrowserLink::IntifaceCentral => {
-            "https://github.com/SutekhVRC/Hedon/wiki/Intiface-Central"
-        }
+        FeBrowserLink::IntifaceCentral => "https://hedon.sutekh.gay/guide/intiface-central/",
     };
     open::that(url).map_err(|e| {
         logerr!("Couldn't open {} in the browser: {}", url, e);
