@@ -1,7 +1,8 @@
 # Icon sources
 
 - `app-icon.svg`: the app icon (taskbar, installer, start menu, window): two
-  broken rings around a glowing dot, in rose on a dark tile.
+  broken rings around a glowing dot, in rose on a transparent background,
+  filling the square.
 - `app-icon-small.svg`: the same two broken rings and dot, thicker and
   brighter, for tiny sizes: the tray and the 16 to 32 px icons.
 
