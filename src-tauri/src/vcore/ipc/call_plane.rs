@@ -63,23 +63,20 @@ pub async fn native_hedon_disable(
         return Err(VCFeError::DisableFailure);
     }
 
-    if vc_lock.bp_client.is_none() {
-        return Err(VCFeError::ToyServiceNotRunning);
-    }
-
     trace!("Calling destroy_toy_update_handler()");
     vc_lock.destroy_toy_update_handler().await;
     trace!("TUH destroyed");
 
-    // Checked above
-    let bpc = vc_lock.bp_client.as_ref().expect("checked above");
-    let _ = bpc.stop_scanning().await;
-    scan::scan_stopped();
-    if let Err(e) = bpc.stop_all_devices().await {
-        warn!("Couldn't stop every toy while turning off: {}", e);
+    // Without a toy service (none chosen, or it dropped while on) there are
+    // no toys to stop, and turning off still has to work
+    if let Some(bpc) = vc_lock.bp_client.as_ref() {
+        let _ = bpc.stop_scanning().await;
+        if let Err(e) = bpc.stop_all_devices().await {
+            warn!("Couldn't stop every toy while turning off: {}", e);
+        }
+        info!("ButtplugClient stopped operations");
     }
-
-    info!("ButtplugClient stopped operations");
+    scan::scan_stopped();
 
     // Only fails if the toy runtime task has stopped, in which case nothing
     // is running to reset
@@ -117,10 +114,8 @@ pub async fn native_hedon_enable(
         return Ok(());
     }
 
-    if vc_lock.bp_client.is_none() {
-        return Err(VCFeError::ToyServiceNotRunning);
-    }
-
+    // No toy service needed: Hedon also runs for what isn't a toy, and toys
+    // join whenever the toy service connects
     info!("Stopping DOL");
     vc_lock.stop_disabled_listener().await;
 
