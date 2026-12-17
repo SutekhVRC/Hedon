@@ -62,6 +62,12 @@ export const AboutIcon = makeIcon(
   "",
   '<circle cx="12" cy="7.6" r="1.3"/>',
 );
+export const TourIcon = makeIcon(
+  "TourIcon",
+  '<circle cx="12" cy="12" r="9.5"/>',
+  '<path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  '<circle cx="12" cy="12" r=".9"/>',
+);
 export const DiagnosticsIcon = makeIcon(
   "DiagnosticsIcon",
   '<circle cx="12" cy="12" r="9.5"/>',

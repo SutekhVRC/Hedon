@@ -160,6 +160,7 @@ export default function Sidebar({
             key={page.id}
             label={page.label}
             Icon={page.Icon}
+            tour={`page-${page.id}`}
             collapsed={collapsed}
             tipSide={tipSide}
             selected={selectedExtension?.id == page.id}
@@ -177,6 +178,7 @@ export default function Sidebar({
         />
         <NavRow
           label="Settings"
+          tour="settings"
           tip={canUpdate ? "An update is ready" : undefined}
           Icon={SettingsIcon}
           collapsed={collapsed}
@@ -266,6 +268,7 @@ function ControlBand({ stacked }: { stacked: boolean }) {
         aria-busy={isReconnecting}
         aria-pressed={isEnabled}
         aria-label={isEnabled ? "Turn Hedon off" : "Turn Hedon on"}
+        data-tour="power"
         {...tipAttrs(powerTip, { side })}
         className={cn(
           "band-half band-power",
@@ -289,6 +292,7 @@ function ControlBand({ stacked }: { stacked: boolean }) {
           else panicStop();
         }}
         aria-label={isPanicked ? "Resume toys" : "Stop all toys"}
+        data-tour="stop"
         aria-pressed={isPanicked}
         {...tipAttrs(stopTip, { side })}
         className={cn(
@@ -452,6 +456,7 @@ function FindToys({ collapsed }: { collapsed: boolean }) {
         type="button"
         onClick={toggleScan}
         aria-label={isScanning ? "Stop searching" : text.scanButton}
+        data-tour="find-toys"
         {...(collapsed
           ? tipAttrs(isScanning ? `${text.scanning}…` : text.scanButton, {
               side: "right",
@@ -578,6 +583,7 @@ function DevicePageGroup({
         <div className="mx-auto my-1.5 h-px w-8 shrink-0 bg-theme-border" />
         <button
           onClick={() => onOpen(null)}
+          data-tour={`page-${page.id}`}
           aria-pressed={selectedItem === null}
           aria-label={page.label}
           {...tipAttrs(status.note ?? page.label, {
@@ -625,6 +631,7 @@ function DevicePageGroup({
       )}
       <button
         onClick={() => onOpen(null)}
+        data-tour={`page-${page.id}`}
         aria-pressed={selectedItem === null}
         className={rowClass(selectedItem === null, false)}
       >
@@ -670,10 +677,13 @@ function NavRow({
   selected,
   onClick,
   light,
+  tour,
 }: {
   label: string;
   tip?: string;
   Icon: ComponentType<{ className?: string }>;
+  /** Its mark for the first-start tour */
+  tour?: string;
   collapsed: boolean;
   tipSide?: "right";
   selected: boolean;
@@ -686,6 +696,7 @@ function NavRow({
       onClick={onClick}
       aria-pressed={selected}
       aria-label={label}
+      data-tour={tour}
       {...(collapsed || tip
         ? tipAttrs(tip ?? label, {
             title: collapsed && tip ? label : undefined,

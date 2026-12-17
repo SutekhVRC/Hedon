@@ -190,6 +190,21 @@ export type StatusBarItem = {
   useItem: (nav: StatusBarNav) => StatusBarItemState | null;
 };
 
+/** A stop on the first-start tour (src/features/Tour.tsx) */
+export type TourStep = {
+  /** Unique among the stops */
+  id: string;
+  /**
+   * The data-tour mark of the control it lights. Sidebar pages are marked
+   * "page-<page id>". Without one, or while it isn't showing, the card sits
+   * in the middle of the window.
+   */
+  target?: string;
+  title: string;
+  /** A line or two on what it's for */
+  text: string;
+};
+
 export type AppExtensions = {
   /** A short word in a badge after the sidebar's wordmark */
   logoBadge?: string;
@@ -207,4 +222,6 @@ export type AppExtensions = {
    * where the toy's settings are kept
    */
   ToyHeader?: ComponentType<ToySlotProps>;
+  /** More stops on the first-start tour, before its last one */
+  tourSteps?: TourStep[];
 };

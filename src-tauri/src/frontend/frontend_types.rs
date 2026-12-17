@@ -41,6 +41,8 @@ pub struct FeHedonConfig {
     pub background_art: f64,
     /// The window's frame; the window is made with it when Hedon starts.
     pub window_frame: WindowFrame,
+    /// The first-start tour was shown (finished or skipped).
+    pub tour_seen: bool,
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone, TS)]

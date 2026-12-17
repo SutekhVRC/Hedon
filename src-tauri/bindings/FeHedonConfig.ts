@@ -38,4 +38,8 @@ background_art: number,
 /**
  * The window's frame; the window is made with it when Hedon starts.
  */
-window_frame: WindowFrame, };
+window_frame: WindowFrame, 
+/**
+ * The first-start tour was shown (finished or skipped).
+ */
+tour_seen: boolean, };

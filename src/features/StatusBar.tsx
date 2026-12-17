@@ -79,13 +79,16 @@ export default function StatusBar({
       aria-label="Status"
       className="theme-panel-layer flex h-9 shrink-0 items-center gap-1 rounded-b-[9px] border-t border-theme-border/70 px-2"
     >
-      <SavedIcon />
-      <span className="mx-1.5 h-4 w-px bg-theme-border/60" />
-      <StatusIcon item={vrchat} />
-      <StatusIcon item={toysItem} />
-      {extensionItems.map((item) => (
-        <ExtensionStatus key={item.id} useItem={item.useItem} nav={nav} />
-      ))}
+      {/* How it's going, one stop on the first-start tour */}
+      <div data-tour="status" className="flex items-center gap-1 rounded-md">
+        <SavedIcon />
+        <span className="mx-1.5 h-4 w-px bg-theme-border/60" />
+        <StatusIcon item={vrchat} />
+        <StatusIcon item={toysItem} />
+        {extensionItems.map((item) => (
+          <ExtensionStatus key={item.id} useItem={item.useItem} nav={nav} />
+        ))}
+      </div>
       <span className="ml-auto" />
       {/* The community: the VRChat group, Discord, GitHub */}
       <ExternalLogo
