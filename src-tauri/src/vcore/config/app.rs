@@ -47,6 +47,11 @@ pub struct HedonConfig {
     /// The sidebar is collapsed to icons
     #[serde(default)]
     pub sidebar_collapsed: bool,
+    /// The first-start tour was shown (finished or skipped). A new config
+    /// starts without it; one saved before it existed counts as seen, so
+    /// people updating aren't walked through an app they already use.
+    #[serde(default = "seen")]
+    pub tour_seen: bool,
     /// How solid the panels are, 0.4 to 1.0 (1.0 solid); below 1 the
     /// background art shows through. Solid in older config files.
     #[serde(default = "solid_panels")]
@@ -93,6 +98,11 @@ fn full_intensity() -> f64 {
     1.0
 }
 
+/// For config files saved before the tour existed
+fn seen() -> bool {
+    true
+}
+
 fn solid_panels() -> f64 {
     1.0
 }
@@ -123,6 +133,7 @@ impl Default for HedonConfig {
             theme: default_theme(),
             auto_enable_on_scan: false,
             sidebar_collapsed: false,
+            tour_seen: false,
             panel_opacity: solid_panels(),
             background_art: 0.0,
             toy_connection: ToyConnection::Local,
@@ -330,6 +341,15 @@ mod tests {
         assert_eq!(config.panel_opacity, 1.0);
         assert_eq!(config.background_art, 0.0);
         assert_eq!(config.window_frame, WindowFrame::Hedon);
+    }
+
+    #[test]
+    fn the_tour_is_new_to_a_new_config_but_not_to_an_old_one() {
+        assert!(!HedonConfig::default().tour_seen);
+        let mut value = serde_json::to_value(HedonConfig::default()).unwrap();
+        value.as_object_mut().unwrap().remove("tour_seen");
+        let old: HedonConfig = serde_json::from_value(value).unwrap();
+        assert!(old.tour_seen);
     }
 
     #[test]

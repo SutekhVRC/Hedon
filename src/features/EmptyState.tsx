@@ -10,6 +10,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { BookOpen, Check, Power, Search } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { TourLink } from "./Tour";
 
 /*
  * Main panel when no toys are online: the app's mark (its rings spinning
@@ -125,6 +126,7 @@ export default function EmptyState({ found = false }: { found?: boolean }) {
                 action={<GuidesButton />}
               />
             </ol>
+            <TourLink />
           </div>
         </div>
       </div>

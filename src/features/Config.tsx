@@ -22,6 +22,7 @@ import {
   StatusHeldIcon,
   StatusOffIcon,
   StatusSearchingIcon,
+  TourIcon,
   ToysIcon,
   TroubleshootingIcon,
   TurnOnWhenScanningIcon,
@@ -61,6 +62,7 @@ import Switch from "../layout/Switch";
 import LicensesRow from "./LicensesRow";
 import SurfaceSettings from "./SurfaceSettings";
 import ThemePicker from "./ThemePicker";
+import { useTour } from "./Tour";
 import ToyConnection from "./ToyConnection";
 
 const UPDATE: Record<UpdateStatus, { text: string; light: StatusLight }> = {
@@ -583,6 +585,7 @@ export default function Config({
     }
   }
 
+  const { start: startTour } = useTour();
   const osc = oscLight(isEnabled, isReconnecting, oscData);
   const update = UPDATE[updateStatus];
 
@@ -592,16 +595,30 @@ export default function Config({
       id: "general",
       title: "General",
       Icon: GeneralIcon,
-      body: GENERAL_TOGGLES.map(({ key, label, Icon, tooltip }) => (
-        <SettingsRow key={key} icon={Icon} label={label} tip={tooltip}>
-          <Switch
-            size="small"
-            aria-label={label}
-            checked={general[key]}
-            onCheckedChange={(on) => saveToggle(key, on)}
-          />
-        </SettingsRow>
-      )),
+      body: (
+        <>
+          {GENERAL_TOGGLES.map(({ key, label, Icon, tooltip }) => (
+            <SettingsRow key={key} icon={Icon} label={label} tip={tooltip}>
+              <Switch
+                size="small"
+                aria-label={label}
+                checked={general[key]}
+                onCheckedChange={(on) => saveToggle(key, on)}
+              />
+            </SettingsRow>
+          ))}
+          <SettingsRow
+            icon={TourIcon}
+            label="Tour"
+            tip="A quick look around the app, the one shown on first start"
+            keywords="tour help tutorial guide getting started"
+          >
+            <Button variant="secondary" size="sm" onClick={startTour}>
+              Show the tour
+            </Button>
+          </SettingsRow>
+        </>
+      ),
     },
     {
       id: "toys",

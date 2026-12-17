@@ -13,6 +13,7 @@ import Diagnostics from "./features/Diagnostics";
 import EmptyState from "./features/EmptyState";
 import Sidebar from "./features/Sidebar";
 import StatusBar from "./features/StatusBar";
+import { TourProvider } from "./features/Tour";
 import Toy from "./features/Toy";
 import { toyKey, useToys } from "./hooks/useToys";
 import { useUpdate } from "./hooks/useUpdate";
@@ -155,88 +156,92 @@ export default function App() {
   }
 
   return (
-    <div
-      // Hedon's own frame: the panel is the window, edge to edge. The
-      // system's: a small even gap inside its border, and room at the top
-      // for a theme's ears
-      className={cn(
-        "flex h-screen w-full flex-col",
-        !ownFrame && "p-1.5",
-        showEars && "pt-5",
-      )}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      {/* Themed hover tips for every data-tip in the window */}
-      <HoverTips />
-      {/* One frame for the whole window: the sidebar and the page side by
-          side, the status bar along the bottom. A theme's ears sit on it */}
+    <TourProvider>
       <div
+        // Hedon's own frame: the panel is the window, edge to edge. The
+        // system's: a small even gap inside its border, and room at the top
+        // for a theme's ears
         className={cn(
-          "theme-panel flex min-h-0 flex-1 flex-col",
-          showEars && "theme-ears",
-          ownFrame ? "rounded-none" : "rounded-[10px]",
+          "flex h-screen w-full flex-col",
+          !ownFrame && "p-1.5",
+          showEars && "pt-5",
         )}
+        onContextMenu={(e) => e.preventDefault()}
       >
-        {showEars && <PanelEars />}
-        {/* The grid fills the window height; its single row is capped to that
-            height so tall content scrolls inside the panels instead of
-            stretching past the bottom of the window */}
+        {/* Themed hover tips for every data-tip in the window */}
+        <HoverTips />
+        {/* One frame for the whole window: the sidebar and the page side by
+          side, the status bar along the bottom. A theme's ears sit on it */}
         <div
           className={cn(
-            "grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] [transition:grid-template-columns_250ms_ease]",
-            sidebarCollapsed
-              ? "grid-cols-[4.5rem,_minmax(0,1fr)]"
-              : "grid-cols-[15rem,_minmax(0,1fr)]",
+            "theme-panel flex min-h-0 flex-1 flex-col",
+            showEars && "theme-ears",
+            ownFrame ? "rounded-none" : "rounded-[10px]",
           )}
         >
-          <Sidebar
-            toys={toysList}
-            selectedToyKey={selection?.type == "Toy" ? selection.toyKey : null}
-            configSelected={selection?.type == "Config"}
-            onSelectToy={setToy}
-            onToggleConfig={setConfig}
-            diagnosticsSelected={selection?.type == "Diagnostics"}
-            onToggleDiagnostics={setDiagnostics}
-            extensionPages={extensionPages}
-            selectedExtension={
-              selection?.type == "Extension" ? selection : null
-            }
-            onToggleExtensionPage={setExtensionPage}
-            canUpdate={canUpdate}
-            version={version}
-            collapsed={sidebarCollapsed}
-            onToggleCollapsed={toggleSidebar}
-          />
-          <div className="flex min-h-0 min-w-0 flex-col">
-            {ownFrame && <WindowBar />}
-            {/* Close under the window keys in Hedon's own frame */}
-            <div
-              className={cn(
-                "flex min-h-0 flex-1 flex-col gap-3 p-4",
-                ownFrame && "pt-0",
-              )}
-            >
-              <OscDataBanner
-                onOpenSettings={
-                  selection?.type == "Config" ? undefined : setConfig
-                }
-              />
-              <div className="flex min-h-0 flex-1">{mainPanel}</div>
+          {showEars && <PanelEars />}
+          {/* The grid fills the window height; its single row is capped to that
+            height so tall content scrolls inside the panels instead of
+            stretching past the bottom of the window */}
+          <div
+            className={cn(
+              "grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] [transition:grid-template-columns_250ms_ease]",
+              sidebarCollapsed
+                ? "grid-cols-[4.5rem,_minmax(0,1fr)]"
+                : "grid-cols-[15rem,_minmax(0,1fr)]",
+            )}
+          >
+            <Sidebar
+              toys={toysList}
+              selectedToyKey={
+                selection?.type == "Toy" ? selection.toyKey : null
+              }
+              configSelected={selection?.type == "Config"}
+              onSelectToy={setToy}
+              onToggleConfig={setConfig}
+              diagnosticsSelected={selection?.type == "Diagnostics"}
+              onToggleDiagnostics={setDiagnostics}
+              extensionPages={extensionPages}
+              selectedExtension={
+                selection?.type == "Extension" ? selection : null
+              }
+              onToggleExtensionPage={setExtensionPage}
+              canUpdate={canUpdate}
+              version={version}
+              collapsed={sidebarCollapsed}
+              onToggleCollapsed={toggleSidebar}
+            />
+            <div className="flex min-h-0 min-w-0 flex-col">
+              {ownFrame && <WindowBar />}
+              {/* Close under the window keys in Hedon's own frame */}
+              <div
+                className={cn(
+                  "flex min-h-0 flex-1 flex-col gap-3 p-4",
+                  ownFrame && "pt-0",
+                )}
+              >
+                <OscDataBanner
+                  onOpenSettings={
+                    selection?.type == "Config" ? undefined : setConfig
+                  }
+                />
+                <div className="flex min-h-0 flex-1">{mainPanel}</div>
+              </div>
             </div>
           </div>
+          <StatusBar
+            toys={toysList}
+            version={version}
+            appName={appName}
+            canUpdate={canUpdate}
+            nav={{
+              openPage: (id, item = null) =>
+                setSelection({ type: "Extension", id, item }),
+              openSettings: () => setSelection({ type: "Config" }),
+            }}
+          />
         </div>
-        <StatusBar
-          toys={toysList}
-          version={version}
-          appName={appName}
-          canUpdate={canUpdate}
-          nav={{
-            openPage: (id, item = null) =>
-              setSelection({ type: "Extension", id, item }),
-            openSettings: () => setSelection({ type: "Config" }),
-          }}
-        />
       </div>
-    </div>
+    </TourProvider>
   );
 }

@@ -289,6 +289,7 @@ pub fn native_get_hedon_config(vc_state: tauri::State<'_, VCStateMutex>) -> FeHe
         panel_opacity: config.panel_opacity,
         background_art: config.background_art,
         window_frame: config.window_frame,
+        tour_seen: config.tour_seen,
     }
 }
 
@@ -359,6 +360,7 @@ pub fn native_set_hedon_config(
         vc_lock.config.panel_opacity = within(fe_vc_config.panel_opacity, MIN_PANEL_OPACITY, 1.0);
         vc_lock.config.background_art = within(fe_vc_config.background_art, 0.0, 1.0);
         vc_lock.config.window_frame = fe_vc_config.window_frame;
+        vc_lock.config.tour_seen = fe_vc_config.tour_seen;
         // Applies straight away, including to toys that are already running
         vc_lock.safety.set_intensity(master_intensity);
 
@@ -503,6 +505,8 @@ fn reset_config(current: &HedonConfig) -> HedonConfig {
     config.networking.oscquery_port = current.networking.oscquery_port;
     // A list to pick from, not a setting: kept, so nobody types them again
     config.intiface_addresses = current.intiface_addresses.clone();
+    // Not a setting either: a reset doesn't start the tour again
+    config.tour_seen = current.tour_seen;
     config.networking.settle();
     config
 }
@@ -720,6 +724,7 @@ mod reset_tests {
         current.master_intensity = 0.3;
         current.theme = "other".to_owned();
         current.sidebar_collapsed = true;
+        current.tour_seen = true;
 
         let reset = reset_config(&current);
         assert_eq!(reset.networking.mode(), OscMode::OscQuery);
@@ -731,6 +736,7 @@ mod reset_tests {
         assert_eq!(reset.master_intensity, 1.0);
         assert_eq!(reset.theme, HedonConfig::default().theme);
         assert!(!reset.sidebar_collapsed);
+        assert!(reset.tour_seen);
     }
 
     #[test]
