@@ -9,11 +9,13 @@ import { cn } from "../lib/utils";
 
 const tones = {
   // Most icon buttons: just the icon until hovered
-  quiet: "text-theme-muted hover:bg-theme-raised hover:text-theme-text",
+  quiet:
+    "text-theme-muted hover:bg-theme-raised hover:text-theme-text disabled:hover:text-theme-muted",
   // A page's main icon action: a solid raised key
   key: "bg-theme-raised text-theme-text hover:bg-theme-primary/15 disabled:hover:bg-theme-raised",
   // Removing or deleting: red only on hover
-  danger: "text-theme-muted hover:bg-theme-danger/15 hover:text-theme-danger",
+  danger:
+    "text-theme-muted hover:bg-theme-danger/15 hover:text-theme-danger disabled:hover:text-theme-muted",
 };
 
 const sizes = {
@@ -97,4 +99,4 @@ export const menuItemDanger = "text-theme-danger hover:bg-theme-danger/10";
 
 /** The panel a small menu opens in (give it a width) */
 export const menuPanel =
-  "rounded-[10px] border-theme-border bg-theme-raised p-1 text-[13px] text-theme-text shadow-theme-pop";
+  "rounded-[10px] bg-theme-raised p-1 text-[13px] text-theme-text shadow-theme-pop";

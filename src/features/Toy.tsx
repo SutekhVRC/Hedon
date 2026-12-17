@@ -170,9 +170,11 @@ export default function Toy({
         </div>
         {/* On the tabs' line: the selected motor's switch and test, then
             the toy's settings and more */}
-        <div className="flex shrink-0 items-center gap-1.5 pr-4">
-          <div ref={setSwitchSlot} className="flex items-center" />
+        <div className="flex shrink-0 items-center pr-4">
           <KeyBar>
+            {/* The motor's switch, the bar's first part (FeatureForm puts
+                it here) */}
+            <div ref={setSwitchSlot} className="flex empty:hidden" />
             {selected && (
               <FeatureTest
                 toy={toy}
@@ -297,7 +299,7 @@ function MoreMenu({
       await copyText(address);
       toast.info(`Copied to clipboard\n${address}`);
     } catch (e) {
-      toast.error(`Could not copy to clipboard!\n${errorText(e)}`);
+      toast.error(`Couldn't copy\n${errorText(e)}`);
     }
   }
 
@@ -347,24 +349,29 @@ function MoreMenu({
           <Copy className="h-4 w-4 text-theme-muted" />
           Copy its OSC battery address
         </button>
-        <button
-          type="button"
-          onClick={remove}
-          disabled={toy.toy_connected || removing}
-          className={cn(
-            menuItem,
-            menuItemDanger,
-            confirming && "bg-theme-danger/15",
-          )}
+        {/* The tip on a wrapper, so it still shows while the button is
+            disabled */}
+        <div
           {...tipAttrs(
             toy.toy_connected
-              ? "Only offline toys can be deleted"
+              ? "Only offline toys can be deleted. Turn it off or disconnect it first."
               : "Forget this toy and delete its saved settings. It comes back with default settings if it connects again.",
           )}
         >
-          <Trash2 className="h-4 w-4" />
-          {confirming ? "Click again to delete" : "Delete toy"}
-        </button>
+          <button
+            type="button"
+            onClick={remove}
+            disabled={toy.toy_connected || removing}
+            className={cn(
+              menuItem,
+              menuItemDanger,
+              confirming && "bg-theme-danger/15",
+            )}
+          >
+            <Trash2 className="h-4 w-4" />
+            {confirming ? "Click again to delete" : "Delete toy"}
+          </button>
+        </div>
       </PopoverContent>
     </Popover>
   );

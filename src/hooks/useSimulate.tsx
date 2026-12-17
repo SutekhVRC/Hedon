@@ -58,7 +58,7 @@ export default function useSimulate(
         stop: isEnableDisable,
       });
     } catch (e) {
-      toast.error(`Could not simulate device feature!\n${errorText(e)}`);
+      toast.error(`Couldn't run the test\n${errorText(e)}`);
     }
   }
 

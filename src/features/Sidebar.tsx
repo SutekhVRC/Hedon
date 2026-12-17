@@ -465,9 +465,11 @@ function FindToys({ collapsed }: { collapsed: boolean }) {
           : isScanning
             ? tipAttrs("Click to stop")
             : {})}
+        // A row like the toys above it, in the accent so it reads as the
+        // thing to do
         className={cn(
-          "mt-1.5 flex shrink-0 items-center rounded-md bg-theme-raised text-sm font-semibold text-theme-text transition-colors hover:bg-theme-primary/15",
-          collapsed ? "mx-2 h-9 justify-center" : "mx-2.5 gap-2 px-2.5 py-1.5",
+          rowClass(false, collapsed),
+          "text-theme-primary hover:bg-theme-primary/10",
         )}
       >
         {icon}
@@ -484,7 +486,6 @@ function FindToys({ collapsed }: { collapsed: boolean }) {
           </>
         )}
       </button>
-      <div className="h-1.5 shrink-0" />
       {/* Only while searching: at rest it would read as a divider */}
       {isScanning && progress}
     </>

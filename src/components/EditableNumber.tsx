@@ -132,8 +132,8 @@ export default function EditableNumber({
         variant === "bare"
           ? "shrink-0 whitespace-nowrap rounded px-0.5 tabular-nums transition-colors"
           : variant === "pill"
-            ? "min-w-[3.25rem] shrink-0 whitespace-nowrap rounded-full bg-theme-primary/15 px-2 py-0.5 text-center text-xs font-semibold tabular-nums text-theme-primary transition-colors"
-            : "shrink-0 whitespace-nowrap rounded-lg border border-dashed px-1.5 tabular-nums transition-colors",
+            ? "min-w-[3.25rem] shrink-0 whitespace-nowrap rounded-md bg-theme-primary/15 px-2 py-0.5 text-center text-xs font-semibold tabular-nums text-theme-primary transition-colors"
+            : "shrink-0 whitespace-nowrap rounded-md border border-dashed px-1.5 tabular-nums transition-colors",
         variant === "bare"
           ? !disabled && "cursor-text hover:text-theme-primary"
           : variant === "pill"

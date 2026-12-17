@@ -122,7 +122,7 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
       await trackSave(invoke(INVOKE.SET_CONFIG, { feVcConfig: next }));
     } catch (e) {
       setConfig(previous);
-      toast.error(`Could not save settings!\n${errorText(e)}`);
+      toast.error(`Couldn't save settings\n${errorText(e)}`);
     }
   }
 
@@ -143,7 +143,7 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
       setIsEnabled(true);
       return true;
     } catch (e) {
-      toast.error(`Could not enable!\n${errorText(e)}`);
+      toast.error(`Couldn't turn Hedon on\n${errorText(e)}`);
       return false;
     }
   }
@@ -158,7 +158,7 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
       await invoke(INVOKE.DISABLE);
       setIsEnabled(false);
     } catch (e) {
-      toast.error(`Could not disable!\n${errorText(e)}`);
+      toast.error(`Couldn't turn Hedon off\n${errorText(e)}`);
     }
   }
 
@@ -213,7 +213,7 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
           on = true;
         } catch (e) {
           wantOn.current = false;
-          toast.error(`Could not turn Hedon back on!\n${errorText(e)}`);
+          toast.error(`Couldn't turn Hedon back on\n${errorText(e)}`);
         }
       }
       if (configRef.current?.networking.mode === "OscQuery") {
@@ -261,7 +261,7 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
       setIsScanning(true);
     } catch (e) {
       if (quietWithoutToys && errorCode(e) === "ToyServiceNotRunning") return;
-      toast.error(`Could not start scan!\n${errorText(e)}`);
+      toast.error(`Couldn't start the scan\n${errorText(e)}`);
     }
   }
 
@@ -276,7 +276,7 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
       await invoke(INVOKE.STOP_SCAN);
       setIsScanning(false);
     } catch (e) {
-      toast.error(`Could not stop scan!\n${errorText(e)}`);
+      toast.error(`Couldn't stop the scan\n${errorText(e)}`);
     }
   }
 
@@ -336,7 +336,7 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
     try {
       await invoke(INVOKE.PANIC_STOP);
     } catch (e) {
-      toast.error(`Could not stop toys!\n${errorText(e)}`);
+      toast.error(`Couldn't stop the toys\n${errorText(e)}`);
     }
   }
 
@@ -344,7 +344,7 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
     try {
       await invoke(INVOKE.PANIC_RESUME);
     } catch (e) {
-      toast.error(`Could not resume!\n${errorText(e)}`);
+      toast.error(`Couldn't resume the toys\n${errorText(e)}`);
     }
   }
 
@@ -401,9 +401,6 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
           break;
         case "Warning":
           toast.warning(payload.data);
-          break;
-        case "Info":
-          toast.info(payload.data);
           break;
         default:
           assertExhaustive(payload);

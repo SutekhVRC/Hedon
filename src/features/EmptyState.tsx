@@ -201,7 +201,7 @@ function GuidesButton() {
       const link: FeBrowserLink = "Guide";
       await invoke(INVOKE.OPEN_BROWSER, { link });
     } catch (e) {
-      toast.error(`Could not open browser\n${errorText(e)}`);
+      toast.error(`Couldn't open the browser\n${errorText(e)}`);
     }
   }
   return (

@@ -35,6 +35,9 @@ type ToySelection = {
 
 type ConfigSelection = {
   type: "Config";
+  /** A section to show (from a status bar link), and when it was asked
+   *  for, so asking again jumps again */
+  section?: { id: string; at: number };
 };
 
 type DiagnosticsSelection = {
@@ -117,6 +120,7 @@ export default function App() {
         version={version}
         appName={appName}
         disableOnPortChange={disableOnPortChange}
+        section={selection.section}
       />
     ) : selection?.type == "Diagnostics" ? (
       <Diagnostics toys={toysList} />
@@ -244,7 +248,13 @@ export default function App() {
             nav={{
               openPage: (id, item = null) =>
                 setSelection({ type: "Extension", id, item }),
-              openSettings: () => setSelection({ type: "Config" }),
+              openSettings: (section) =>
+                setSelection({
+                  type: "Config",
+                  section: section
+                    ? { id: section, at: Date.now() }
+                    : undefined,
+                }),
             }}
           />
         </div>

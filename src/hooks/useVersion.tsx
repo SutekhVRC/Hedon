@@ -15,7 +15,7 @@ export function useVersion() {
       const version = await invoke<string>(INVOKE.VERSION);
       setVersion(version);
     } catch (e) {
-      toast.error(`Could not get version!\n${errorText(e)}`);
+      toast.error(`Couldn't read the version\n${errorText(e)}`);
     }
   }
   useEffect(() => {

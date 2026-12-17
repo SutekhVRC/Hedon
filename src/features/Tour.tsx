@@ -197,7 +197,7 @@ function Tour({
         aria-modal="true"
         aria-labelledby="tour-title"
         aria-describedby="tour-text"
-        className="tour-card fixed flex flex-col gap-2 rounded-xl border border-theme-border bg-theme-raised p-4 text-sm text-theme-text shadow-theme-tooltip"
+        className="tour-card fixed flex flex-col gap-2 rounded-xl bg-theme-raised p-4 text-sm text-theme-text shadow-theme-tooltip"
         style={{ width: CARD_WIDTH, top: place.top, left: place.left }}
       >
         <div id="tour-title" className="font-semibold">

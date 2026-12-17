@@ -61,11 +61,11 @@ export const FreeTextOptions = React.forwardRef<
       const parsed = transform ? transform(trimmed) : trimmed;
       if (!parsed || disabled) return;
       if (values.includes(parsed)) {
-        toast.error("Duplicate items not allowed");
+        toast.error("That's already in the list");
         return;
       }
       if (validator && !validator.re.test(parsed)) {
-        toast.error(`Invalid input: ${validator.message}`);
+        toast.error(validator.message);
         return;
       }
       onChange([...values, parsed]);

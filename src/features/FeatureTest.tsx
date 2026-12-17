@@ -73,7 +73,7 @@ export default function FeatureTest({
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-80 rounded-[10px] border-theme-border bg-theme-raised text-sm shadow-theme-pop"
+        className="w-80 rounded-[10px] bg-theme-raised text-sm shadow-theme-pop"
       >
         <TestPanel toy={toy} feature={feature} label={label} />
       </PopoverContent>

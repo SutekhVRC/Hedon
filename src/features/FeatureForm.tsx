@@ -180,7 +180,6 @@ export default function FeatureForm({
             )}
           >
             <Switch
-              size="small"
               aria-label="Motor on"
               checked={feature.feature_enabled}
               onCheckedChange={(checked) =>

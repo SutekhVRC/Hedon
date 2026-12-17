@@ -286,7 +286,7 @@ function AddressField({
       </PopoverAnchor>
       <PopoverContent
         align="end"
-        className="w-[var(--radix-popover-trigger-width)] min-w-[18rem] rounded-[10px] border-theme-border bg-theme-raised p-1 text-sm text-theme-text"
+        className="w-[var(--radix-popover-trigger-width)] min-w-[18rem] rounded-[10px] bg-theme-raised p-1 text-sm text-theme-text"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <div className="px-2 pb-1 pt-0.5 text-xs text-theme-muted">

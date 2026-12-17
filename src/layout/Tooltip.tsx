@@ -31,7 +31,7 @@ export default function Tooltip({
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Content
             side={side}
-            className="pointer-events-none z-50 max-w-md cursor-pointer rounded-2xl border border-theme-border bg-theme-raised px-3 py-1 text-sm text-theme-text shadow-theme-tooltip"
+            className="pointer-events-none z-50 max-w-md cursor-pointer rounded-2xl bg-theme-raised px-3 py-1 text-sm text-theme-text shadow-theme-tooltip"
             sideOffset={5}
           >
             {text}
@@ -62,7 +62,7 @@ export function TooltipLabel({ text, tooltip }: TooltipProps) {
     try {
       await invoke(INVOKE.OPEN_BROWSER, { link });
     } catch (e) {
-      toast.error(`Could not open browser\n${errorText(e)}`);
+      toast.error(`Couldn't open the browser\n${errorText(e)}`);
     }
   }
 

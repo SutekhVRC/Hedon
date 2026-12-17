@@ -3,9 +3,11 @@ import { SwitchProps } from "@radix-ui/react-switch";
 import { type CSSProperties } from "react";
 
 /*
- * The app's on/off switch: a flat raised key like the app's buttons, saying
- * ON or OFF, its lamp line lit when on. Sized in em (the size sets the font
- * size), so one drawing serves every size. Styles in index.css.
+ * The app's on/off switch: a key like the app's buttons, saying ON or OFF,
+ * its lamp line lit when on. Alone it's a rounded key; inside a KeyBar it
+ * becomes one part of the bar (square, joined by the bar's dark line).
+ * Sized in em (the size sets the font size), so one drawing serves every
+ * size. Styles in index.css.
  */
 
 /** The colour it lights when on */
@@ -16,10 +18,14 @@ const themeColors = {
   "red-green": "var(--theme-success)",
 };
 
-/** Font sizes in px */
+/**
+ * Font sizes in px, for a key 1.25em tall: 28px, the height of the app's
+ * other keys and fields, so it sits level with them and fits a KeyBar.
+ * small is the same now; large is a big one.
+ */
 const sizes = {
-  small: 16,
-  medium: 24,
+  small: 22.4,
+  medium: 22.4,
   large: 40,
 };
 
@@ -39,12 +45,12 @@ export default function Switch(
           "--sw-on": themeColors[theme ?? "white-cyan"],
         } as CSSProperties
       }
-      className="hedon-switch relative inline-flex shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-theme-primary/70 disabled:cursor-not-allowed disabled:opacity-50"
+      className="hedon-switch relative shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
     >
-      <span className="sw-label" aria-hidden="true">
+      <span className="sw-face" aria-hidden="true">
         {props.checked ? "ON" : "OFF"}
+        <span className="sw-lamp" />
       </span>
-      <span className="sw-lamp" />
     </SwitchPrimitive.Root>
   );
 }

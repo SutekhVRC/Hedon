@@ -149,7 +149,7 @@ function TipBox({ tip }: { tip: Tip }) {
     <div
       ref={box}
       role="tooltip"
-      className="pointer-events-none fixed z-[60] max-w-xs rounded-xl border border-theme-border bg-theme-raised px-3 py-2 text-left text-xs leading-relaxed text-theme-text shadow-theme-tooltip"
+      className="pointer-events-none fixed z-[60] max-w-xs rounded-xl bg-theme-raised px-3 py-2 text-left text-xs leading-relaxed text-theme-text shadow-theme-tooltip"
       style={
         at
           ? { left: at.left, top: at.top }

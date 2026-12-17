@@ -251,7 +251,7 @@ export default function ParameterField({
         // Focus stays in the text field while the list is open
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => e.preventDefault()}
-        className="w-[--radix-popover-trigger-width] min-w-[16rem] rounded-[10px] border-theme-border bg-theme-raised p-0 text-theme-text"
+        className="w-[--radix-popover-trigger-width] min-w-[16rem] rounded-[10px] bg-theme-raised p-0 text-theme-text"
       >
         <div
           ref={listRef}
