@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <img src="./docs/images/app-0.8.20.gif" alt="Turning Hedon on, finding a toy, setting up its input, and changing the theme" width="820" />
+  <img src="./docs/images/app-0.11.5.gif" alt="Turning Hedon on, looking for toys, setting up a toy's input, and changing the theme" width="820" />
 </p>
 
 <p align="center">
@@ -42,7 +42,7 @@
 - **Nothing in between, so lower latency.** [Buttplug.io](https://buttplug.io/) is built in: Hedon talks to your toys over Bluetooth itself, so every command goes straight to the toy instead of through another app, and there's nothing extra to start. Works with [hundreds of toys](https://iostindex.com/?filter0ButtplugSupport=4).
 - **Intiface Central works too.** Prefer it, or no Bluetooth on your PC? Connect through [Intiface Central](https://hedon.sutekh.gay/guide/intiface-central/) on your computer or phone instead.
 - **SPS and TPS built in.** SPS 3, older SPS (even mixed) and TPS, with depth, touch and frot. Or drive toys from any avatar parameter you like.
-- **Easy to set up.** It finds VRChat by itself (alongside your other OSC apps), a checklist walks you through your first toy, and it suggests your avatar's own parameters as you type, warning you if one doesn't exist. A Test button and live diagnostics show what's happening without guesswork.
+- **Easy to set up.** It finds VRChat by itself (alongside your other OSC apps), a short tour shows you around, a checklist walks you through your first toy, and it suggests your avatar's own parameters as you type, warning you if one doesn't exist. A Test button and live diagnostics show what's happening without guesswork.
 - **Safe by design.** A panic stop that is always one press away (button, **Ctrl + Alt + P**, tray or avatar menu) and a master intensity for every toy.
 - **Windows and Linux,** with in-app updates on both.
 
@@ -56,7 +56,7 @@
 ## Features
 
 <p align="center">
-  <img src="./docs/images/app-0.8.20.png" alt="A connected toy's settings in Hedon" width="720" />
+  <img src="./docs/images/app-0.11.5.png" alt="A toy's page in Hedon, with its settings and input" width="720" />
 </p>
 
 - **Per-motor tuning:** output range, idle speed, flip input, and Smooth, Rate and Constant modes. Rate follows how fast you stroke.
@@ -67,7 +67,7 @@
 - **Themes,** a tray menu with live status, scanning again when a toy drops, and desktop notifications.
 
 <p align="center">
-  <img src="./docs/images/themes-0.8.20.png" alt="Hedon's themes" width="520" />
+  <img src="./docs/images/themes-0.11.5.png" alt="Hedon's nine themes" width="560" />
 </p>
 
 ## Documentation

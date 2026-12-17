@@ -211,7 +211,12 @@ export default function App() {
               collapsed={sidebarCollapsed}
               onToggleCollapsed={toggleSidebar}
             />
-            <div className="flex min-h-0 min-w-0 flex-col">
+            {/* isolate: a page's list (SideList) paints its fade behind
+                the page title, in here */}
+            <div
+              data-main-column
+              className="isolate flex min-h-0 min-w-0 flex-col"
+            >
               {ownFrame && <WindowBar />}
               {/* Close under the window keys in Hedon's own frame */}
               <div
@@ -225,7 +230,9 @@ export default function App() {
                     selection?.type == "Config" ? undefined : setConfig
                   }
                 />
-                <div className="flex min-h-0 flex-1">{mainPanel}</div>
+                <div data-page className="flex min-h-0 flex-1">
+                  {mainPanel}
+                </div>
               </div>
             </div>
           </div>

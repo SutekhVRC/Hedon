@@ -73,7 +73,7 @@ export default function EmptyState({ found = false }: { found?: boolean }) {
           )}
         >
           <div className="flex min-h-0 w-full flex-col items-center gap-6 overflow-hidden pt-6">
-            <ol className="flex w-full max-w-md flex-col gap-1 rounded-2xl border border-theme-border/60 bg-theme-raised p-2 text-left text-sm">
+            <ol className="flex w-full max-w-md flex-col gap-1 rounded-2xl bg-theme-raised p-2 text-left text-sm">
               <Step
                 number={1}
                 state={isEnabled ? "done" : "current"}

@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/popover";
 import { useCoreEventContext } from "@/context/CoreEvents";
 import { motorId, useLiveValues } from "@/hooks/useLiveValues";
+import KeyBar from "@/layout/KeyBar";
 import { copyText } from "@/lib/clipboard";
 import { errorText } from "@/lib/errors";
 import { mix } from "@/theme/color";
@@ -148,24 +149,6 @@ export default function Toy({
         </h1>
         <Battery power={toy.toy_power} />
         {ToyHeaderSlot && <ToyHeaderSlot toy={toy} />}
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
-          {selected && (
-            <FeatureTest
-              toy={toy}
-              feature={selected}
-              label={featureLabel(toy.features, clampedIndex)}
-            />
-          )}
-          <IconButton
-            tip="Toy settings"
-            hint="OSC data, anatomy, update rate"
-            pressed={toySettingsOpen}
-            onClick={() => setToySettingsOpen((o) => !o)}
-          >
-            <ToySettingsIcon className="h-4 w-4" />
-          </IconButton>
-          <MoreMenu key={toy.toy_name} toy={toy} onRemove={onRemove} />
-        </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-3 border-b border-theme-border/60">
@@ -185,7 +168,32 @@ export default function Toy({
             />
           ))}
         </div>
-        <div ref={setSwitchSlot} className="flex shrink-0 items-center pr-4" />
+        {/* On the tabs' line: the selected motor's switch and test, then
+            the toy's settings and more */}
+        <div className="flex shrink-0 items-center gap-1.5 pr-4">
+          <div ref={setSwitchSlot} className="flex items-center" />
+          <KeyBar>
+            {selected && (
+              <FeatureTest
+                toy={toy}
+                feature={selected}
+                label={featureLabel(toy.features, clampedIndex)}
+              />
+            )}
+            <IconButton
+              tone="key"
+              size="sm"
+              className="w-8"
+              tip="Toy settings"
+              hint="OSC data, anatomy, update rate"
+              pressed={toySettingsOpen}
+              onClick={() => setToySettingsOpen((o) => !o)}
+            >
+              <ToySettingsIcon className="h-4 w-4" />
+            </IconButton>
+            <MoreMenu key={toy.toy_name} toy={toy} onRemove={onRemove} />
+          </KeyBar>
+        </div>
       </div>
 
       <div className="scrollbar min-h-0 flex-1 overflow-y-auto pr-4">
@@ -318,6 +326,9 @@ function MoreMenu({
           tip={open ? undefined : "More"}
           aria-label="More"
           open={open}
+          tone="key"
+          size="sm"
+          className={cn("w-8", open && "bg-theme-primary/15")}
         >
           <MoreHorizontal className="h-4 w-4" />
         </IconButton>

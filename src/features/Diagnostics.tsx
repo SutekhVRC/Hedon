@@ -7,6 +7,7 @@ import { OSC } from "@/data/constants";
 import { DiagValue, LogRow, useDiagnostics } from "@/hooks/useDiagnostics";
 import Button from "@/layout/Button";
 import IconButton from "@/layout/IconButton";
+import KeyBar from "@/layout/KeyBar";
 import { copyText } from "@/lib/clipboard";
 import { errorText } from "@/lib/errors";
 import { cn } from "@/lib/utils";
@@ -138,29 +139,34 @@ export default function Diagnostics({ toys }: { toys: FeVCToy[] }) {
               aria-label="Filter"
               className="min-w-[8rem] flex-1 rounded-md border border-theme-border bg-theme-surface px-3 py-1 text-sm text-theme-text placeholder:text-theme-muted focus:border-theme-primary focus:outline-none"
             />
-            <IconButton
-              tip={paused ? "Resume live updates" : "Pause live updates"}
-              onClick={() => setPaused((p) => !p)}
-              pressed={paused}
-            >
-              {paused ? (
-                <Play className="h-4 w-4" />
-              ) : (
-                <Pause className="h-4 w-4" />
-              )}
-            </IconButton>
-            <IconButton
-              tip="Clear (values come back when they next change)"
-              onClick={clear}
-            >
-              <Eraser className="h-4 w-4" />
-            </IconButton>
-            <IconButton
-              tip="Copy what's shown, e.g. for a bug report"
-              onClick={copy}
-            >
-              <ClipboardCopy className="h-4 w-4" />
-            </IconButton>
+            <KeyBar>
+              <IconButton
+                tone="key"
+                tip={paused ? "Resume live updates" : "Pause live updates"}
+                onClick={() => setPaused((p) => !p)}
+                pressed={paused}
+              >
+                {paused ? (
+                  <Play className="h-4 w-4" />
+                ) : (
+                  <Pause className="h-4 w-4" />
+                )}
+              </IconButton>
+              <IconButton
+                tone="key"
+                tip="Clear (values come back when they next change)"
+                onClick={clear}
+              >
+                <Eraser className="h-4 w-4" />
+              </IconButton>
+              <IconButton
+                tone="key"
+                tip="Copy what's shown, e.g. for a bug report"
+                onClick={copy}
+              >
+                <ClipboardCopy className="h-4 w-4" />
+              </IconButton>
+            </KeyBar>
           </div>
 
           <div className="scrollbar min-h-0 w-full flex-1 overflow-y-auto">
