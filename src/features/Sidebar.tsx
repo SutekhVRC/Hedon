@@ -86,7 +86,7 @@ export default function Sidebar({
   return (
     <nav
       aria-label="Hedon"
-      className="theme-panel-layer flex min-h-0 min-w-0 flex-col rounded-tl-[9px] border-r border-theme-border/70"
+      className="theme-panel-layer flex min-h-0 min-w-0 flex-col rounded-tl-[9px]"
     >
       {collapsed ? (
         // The app icon's mark doubles as the expand button
@@ -154,7 +154,7 @@ export default function Sidebar({
         ))}
       </div>
 
-      <div className="shrink-0 border-t border-theme-border/60 py-1.5">
+      <div className="shrink-0 py-1.5">
         {navPages.map((page) => (
           <NavRow
             key={page.id}
@@ -189,7 +189,7 @@ export default function Sidebar({
         />
       </div>
       {/* Collapsing and expanding, apart from the pages */}
-      <div className="shrink-0 border-t border-theme-border/60 py-1">
+      <div className="shrink-0 pb-1">
         <button
           type="button"
           onClick={onToggleCollapsed}
@@ -284,6 +284,7 @@ function ControlBand({ stacked }: { stacked: boolean }) {
           <path className="glyph" d="M8.2 8.6a5.2 5.2 0 1 0 7.6 0" />
         </svg>
       </button>
+      <span aria-hidden="true" className="band-gap" />
       <button
         type="button"
         onClick={() => {

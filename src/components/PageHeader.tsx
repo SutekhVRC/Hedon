@@ -23,7 +23,7 @@ export default function PageHeader({
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center gap-3 border-b border-theme-border/60 pb-3",
+        "page-title-line flex shrink-0 items-center gap-3 pb-3",
         className,
       )}
     >

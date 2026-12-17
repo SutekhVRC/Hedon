@@ -1,11 +1,21 @@
 import { cn } from "@/lib/utils";
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import {
+  forwardRef,
+  useLayoutEffect,
+  useRef,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
 
 /*
  * A page's own list down its left side (Settings' sections, Graphs, Stream
  * overlay): rows like the app's sidebar, so every list reads the same. The
  * chosen row has a line on its left and a tint; small headings in capitals
  * group rows; tools sit in a footer, under a line unless it's a bar.
+ *
+ * No box: the frame's colour fades from the sidebar into the page across
+ * it, from the top of the window down (.side-list-fade in index.css), and
+ * the page title's line starts where it ends.
  */
 
 /** The column: rows scroll, the footer stays */
@@ -26,16 +36,48 @@ export function SideList({
   className?: string;
   children: ReactNode;
 }) {
+  const ref = useRef<HTMLElement>(null);
+  // How far the fade reaches up (to the top of the main column), and where
+  // the page title's line starts (past the list)
+  useLayoutEffect(() => {
+    const nav = ref.current;
+    const column = nav?.closest<HTMLElement>("[data-main-column]");
+    const page = nav?.closest<HTMLElement>("[data-page]");
+    if (!nav || !column || !page) return;
+    const place = () => {
+      const n = nav.getBoundingClientRect();
+      nav.style.setProperty(
+        "--reach",
+        `${n.top - column.getBoundingClientRect().top}px`,
+      );
+      column.style.setProperty(
+        "--side-list-right",
+        `${Math.max(0, n.right - page.getBoundingClientRect().left)}px`,
+      );
+    };
+    place();
+    const sizes = new ResizeObserver(place);
+    sizes.observe(column);
+    sizes.observe(nav);
+    return () => {
+      sizes.disconnect();
+      column.style.removeProperty("--side-list-right");
+    };
+  }, []);
+
   return (
+    // Out past the page's padding (App's p-4) to the sidebar and the status
+    // bar, so the fade starts right at the sidebar
     <nav
+      ref={ref}
       aria-label={label}
       className={cn(
-        "flex shrink-0 flex-col border-r border-theme-border/60 text-left",
+        "side-list-fade -mb-4 -ml-4 flex shrink-0 flex-col text-left",
         narrow ? "w-12" : "w-52",
         className,
       )}
     >
-      <div className="scrollbar min-h-0 flex-1 overflow-y-auto py-2">
+      <div className="scrollbar min-h-0 flex-1 overflow-y-auto pb-2">
         {children}
       </div>
       {footer && (
@@ -55,7 +97,7 @@ export function SideList({
 /** Small capitals over a group of rows */
 export function SideListHeading({ children }: { children: ReactNode }) {
   return (
-    <div className="px-3 pb-1 pt-3 text-[11px] font-bold uppercase tracking-[0.08em] text-theme-muted first:pt-1">
+    <div className="px-3 pb-1 pt-3 text-[11px] font-bold uppercase tracking-[0.08em] text-theme-muted first:pt-2">
       {children}
     </div>
   );

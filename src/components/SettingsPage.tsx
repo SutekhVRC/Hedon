@@ -159,7 +159,7 @@ export default function SettingsPage({
   return (
     <SearchContext.Provider value={q}>
       <div className="flex h-full w-full min-w-0 flex-col text-left text-sm">
-        <div className="flex shrink-0 items-center gap-3 border-b border-theme-border/60 pb-3">
+        <div className="page-title-line flex shrink-0 items-center gap-3 pb-3">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-theme-primary/15 text-theme-primary">
             <Icon className="h-5 w-5" />
           </div>
@@ -264,7 +264,7 @@ export function SettingsSection({
       // scroll under it
       className="settings-section relative mt-7 scroll-mt-1 pb-1 pl-3.5 before:absolute before:bottom-1 before:left-0 before:top-[3.4rem] before:w-[3px] before:rounded-full before:bg-theme-border/70 first:mt-1.5"
     >
-      <h2 className="theme-panel-heading sticky top-0 z-[5] -ml-3.5 mb-1.5 flex items-center gap-2.5 rounded-[9px] bg-[linear-gradient(rgb(var(--theme-raised)/0.75),rgb(var(--theme-raised)/0.75))] py-2 pl-3.5 pr-3 text-base font-semibold text-theme-text">
+      <h2 className="theme-panel-heading sticky top-0 z-[5] -ml-3.5 mb-1.5 flex items-center gap-2.5 rounded-l-[3px] rounded-r-[9px] bg-[linear-gradient(rgb(var(--theme-raised)/0.75),rgb(var(--theme-raised)/0.75))] py-2 pl-3.5 pr-3 text-base font-semibold text-theme-text">
         <span className="grid h-6 w-6 place-items-center rounded-md bg-theme-primary/15 text-theme-primary">
           <Icon className="h-3.5 w-3.5" />
         </span>

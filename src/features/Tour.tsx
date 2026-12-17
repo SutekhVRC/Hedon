@@ -3,6 +3,7 @@ import { PANIC_HOTKEY } from "@/data/constants";
 import { appExtensions } from "@/extensions";
 import type { TourStep } from "@/extensions/types";
 import Button from "@/layout/Button";
+import KeyBar from "@/layout/KeyBar";
 import { cn } from "@/lib/utils";
 import {
   createContext,
@@ -210,27 +211,29 @@ function Tour({
             {step + 1} of {TOUR.length}
           </span>
           <span className="flex-1" />
-          {!last && (
-            <Button variant="secondary" size="sm" onClick={onClose}>
-              Skip
-            </Button>
-          )}
-          {step > 0 && (
+          <KeyBar>
+            {!last && (
+              <Button variant="secondary" size="sm" onClick={onClose}>
+                Skip
+              </Button>
+            )}
+            {step > 0 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => onStep(step - 1)}
+              >
+                Back
+              </Button>
+            )}
             <Button
-              variant="secondary"
+              ref={next}
               size="sm"
-              onClick={() => onStep(step - 1)}
+              onClick={() => (last ? onClose() : onStep(step + 1))}
             >
-              Back
+              {last ? "Done" : "Next"}
             </Button>
-          )}
-          <Button
-            ref={next}
-            size="sm"
-            onClick={() => (last ? onClose() : onStep(step + 1))}
-          >
-            {last ? "Done" : "Next"}
-          </Button>
+          </KeyBar>
         </div>
       </div>
     </div>

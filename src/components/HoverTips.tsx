@@ -166,11 +166,7 @@ function TipBox({ tip }: { tip: Tip }) {
           {line}
         </p>
       ))}
-      {tip.hint && (
-        <p className="mt-1.5 border-t border-theme-border/60 pt-1.5 text-theme-muted">
-          {tip.hint}
-        </p>
-      )}
+      {tip.hint && <p className="mt-1.5 text-theme-muted">{tip.hint}</p>}
     </div>
   );
 }

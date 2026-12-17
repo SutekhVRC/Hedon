@@ -77,12 +77,12 @@ export default function StatusBar({
   return (
     <footer
       aria-label="Status"
-      className="theme-panel-layer flex h-9 shrink-0 items-center gap-1 rounded-b-[9px] border-t border-theme-border/70 px-2"
+      className="theme-panel-layer flex h-9 shrink-0 items-center gap-1 rounded-b-[9px] px-2"
     >
       {/* How it's going, one stop on the first-start tour */}
       <div data-tour="status" className="flex items-center gap-1 rounded-md">
         <SavedIcon />
-        <span className="mx-1.5 h-4 w-px bg-theme-border/60" />
+        <span className="w-2" />
         <StatusIcon item={vrchat} />
         <StatusIcon item={toysItem} />
         {extensionItems.map((item) => (
@@ -102,7 +102,7 @@ export default function StatusBar({
         className="h-3.5"
       />
       <ExternalLogo src={GithubLogo} tooltip={TOOLTIP.Github} className="h-4" />
-      <span className="mx-1.5 h-4 w-px bg-theme-border/60" />
+      <span className="w-2" />
       <StatusIcon item={about} />
     </footer>
   );
@@ -151,9 +151,9 @@ function StatusIcon({ item }: { item: StatusBarItemState }) {
         side="top"
         align="start"
         sideOffset={8}
-        className="w-64 overflow-hidden rounded-xl border border-theme-border bg-theme-raised p-0 text-xs text-theme-text shadow-theme-tooltip"
+        className="w-64 overflow-hidden rounded-xl border-0 bg-theme-raised p-0 text-xs text-theme-text shadow-theme-tooltip"
       >
-        <div className="flex items-center gap-2 border-b border-theme-border/60 px-3 py-2 text-sm font-semibold">
+        <div className="flex items-center gap-2 px-3 pt-2.5 text-sm font-semibold">
           <LitIcon light={item.light} plain>
             <Icon className="h-3.5 w-3.5" />
           </LitIcon>
@@ -182,7 +182,7 @@ function StatusIcon({ item }: { item: StatusBarItemState }) {
               setOpen(false);
               item.link?.onClick();
             }}
-            className="mt-1 w-full border-t border-theme-border/60 px-3 py-2 text-left text-theme-primary hover:bg-theme-surface"
+            className="mt-1 w-full px-3 py-2 text-left text-theme-primary hover:bg-theme-surface"
           >
             {item.link.label} →
           </button>
@@ -236,7 +236,7 @@ function SavedIcon() {
             <path d="M12 17h.01" />
           </>
         ) : (
-          <path className="status-saved-tick" d="M20 6 9 17l-5-5" />
+          <path className="status-saved-tick" d="M22 4.6 8.25 18.4 2 12.1" />
         )}
       </svg>
     </span>

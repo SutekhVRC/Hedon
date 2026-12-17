@@ -167,6 +167,43 @@ html[data-corners="sharp"] .wordmark-badge {
   .theme-panel-layer {
     background-color: rgb(var(--theme-background) / var(--panel-opacity, 1));
   }
+  /* A page's list (SideList): the frame's colour, from the sidebar, fading
+     into the page across it. It reaches up behind the page title to the
+     top of the window (--reach, set by SideList); z-index -1 within the
+     main column (isolate), so it stays behind the title and the rows. */
+  .side-list-fade {
+    position: relative;
+  }
+  .side-list-fade::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: calc(-1 * var(--reach, 0px));
+    background: linear-gradient(
+      90deg,
+      rgb(var(--theme-background) / var(--panel-opacity, 1)) 0%,
+      rgb(var(--theme-background) / calc(var(--panel-opacity, 1) * 0.55)) 45%,
+      rgb(var(--theme-background) / 0) 100%
+    );
+  }
+  /* A page title's line: from past the page's list (--side-list-right, set
+     by SideList), or the full width on a page without one */
+  .page-title-line {
+    position: relative;
+  }
+  .page-title-line::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    left: var(--side-list-right, 0px);
+    height: 1px;
+    background: rgb(var(--theme-border) / 0.6);
+  }
   /* Sticky headings stay nearly solid, so text scrolling under them hides */
   .theme-panel-heading {
     background-color: rgb(
@@ -237,7 +274,7 @@ html[data-corners="sharp"] .wordmark-badge {
  * and pulses on each save, and green lights that breathe while live.
  */
 .status-saved-tick {
-  stroke-dasharray: 24;
+  stroke-dasharray: 29;
   stroke-dashoffset: 0;
 }
 .status-saved .status-saved-tick {
@@ -248,7 +285,7 @@ html[data-corners="sharp"] .wordmark-badge {
 }
 @keyframes status-tick-draw {
   from {
-    stroke-dashoffset: 24;
+    stroke-dashoffset: 29;
   }
 }
 @keyframes status-tick-pulse {
@@ -371,22 +408,47 @@ html[data-corners="sharp"] .wordmark-badge {
 }
 
 /*
+ * Buttons side by side (src/layout/KeyBar.tsx): one raised key in parts.
+ * The bar shows through a 1px gap as the dark line between them; only its
+ * ends are round, and a part doesn't shrink when pressed, so the lines
+ * stay put.
+ */
+.key-bar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: stretch;
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  background: rgb(var(--theme-background) / 0.7);
+}
+.key-bar button {
+  margin: 0;
+  border-radius: 0;
+}
+.key-bar button:active {
+  transform: none;
+}
+
+/*
  * The main controls in the sidebar (src/features/Sidebar.tsx): power and
- * stop as two raised keys side by side, like the sidebar's other buttons
- * (Look for toys). Each lights from inside. Stacked when the sidebar is
- * collapsed.
+ * stop as one raised key in two halves with a dark line between, like
+ * every row of buttons (KeyBar). Each half lights from inside. Stacked
+ * when the sidebar is collapsed.
  */
 .control-band {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  grid-template-columns: 1fr 1px 1fr;
   padding: 0.625rem 0.75rem 0.25rem;
   flex-shrink: 0;
 }
 .control-band.is-stacked {
   grid-template-columns: 1fr;
-  gap: 0.375rem;
+  grid-template-rows: auto 1px auto;
   padding: 0.5rem 0.375rem 0.25rem;
+}
+.band-gap {
+  background: rgb(var(--theme-background) / 0.7);
 }
 .band-half {
   position: relative;
@@ -394,9 +456,21 @@ html[data-corners="sharp"] .wordmark-badge {
   place-items: center;
   height: 44px;
   overflow: hidden;
-  border-radius: calc(var(--radius) - 2px);
   background-color: rgb(var(--theme-raised));
   transition: background-color 0.25s;
+}
+/* The key's round corners: on its ends, across or down */
+.band-half:first-child {
+  border-radius: calc(var(--radius) - 2px) 0 0 calc(var(--radius) - 2px);
+}
+.band-half:last-child {
+  border-radius: 0 calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0;
+}
+.is-stacked .band-half:first-child {
+  border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0;
+}
+.is-stacked .band-half:last-child {
+  border-radius: 0 0 calc(var(--radius) - 2px) calc(var(--radius) - 2px);
 }
 .band-half:hover:not(:disabled) {
   background-color: rgb(var(--theme-raised) / 0.7);

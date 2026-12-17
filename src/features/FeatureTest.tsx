@@ -10,6 +10,7 @@ import useSimulate from "@/hooks/useSimulate";
 import IconButton from "@/layout/IconButton";
 import Slider from "@/layout/Slider";
 import Switch from "@/layout/Switch";
+import { cn } from "@/lib/utils";
 import type { FeVCToy } from "@bindings/FeVCToy";
 import type { FeVCToyFeature } from "@bindings/FeVCToyFeature";
 import { Play } from "lucide-react";
@@ -19,7 +20,7 @@ const openClass =
   "data-[state=open]:bg-theme-primary/15 data-[state=open]:text-theme-primary";
 
 /*
- * Test, in the toy's title bar, for the selected motor. Opens a small panel to run the
+ * Test, on the toy's tab bar, for the selected motor. Opens a small panel to run the
  * feature at a chosen power. The panel uses the existing simulate logic,
  * which stops the motor when the panel closes (it unmounts).
  */
@@ -43,7 +44,13 @@ export default function FeatureTest({
     return (
       // span: disabled buttons don't get the hover a tip needs
       <span {...tipAttrs(unavailableReason, { title: `Test ${label}` })}>
-        <IconButton disabled aria-label="Test">
+        <IconButton
+          disabled
+          aria-label="Test"
+          tone="key"
+          size="sm"
+          className="w-8"
+        >
           <Play className="h-4 w-4" />
         </IconButton>
       </span>
@@ -56,7 +63,9 @@ export default function FeatureTest({
         <IconButton
           tip={`Test ${label}`}
           hint="A short run at a power you choose"
-          className={openClass}
+          tone="key"
+          size="sm"
+          className={cn("w-8", openClass)}
         >
           <Play className="h-4 w-4" />
         </IconButton>

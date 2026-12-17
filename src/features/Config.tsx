@@ -58,6 +58,7 @@ import { appExtensions } from "../extensions";
 import type { StatusLight } from "../extensions/types";
 import type { UpdateStatus } from "../hooks/useUpdate";
 import Button from "../layout/Button";
+import KeyBar from "../layout/KeyBar";
 import Switch from "../layout/Switch";
 import LicensesRow from "./LicensesRow";
 import SurfaceSettings from "./SurfaceSettings";
@@ -758,33 +759,35 @@ export default function Config({
               </SettingsRow>
               {connectionDirty && (
                 <SettingsBlock keywords="apply revert address">
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="m-0"
-                      disabled={isReconnecting}
-                      onClick={() =>
-                        setDraft({
-                          bind: config.networking.bind,
-                          remote: config.networking.remote,
-                        })
-                      }
-                    >
-                      Revert
-                    </Button>
-                    <Button
-                      type="submit"
-                      className="m-0"
-                      disabled={isReconnecting}
-                      {...(isEnabled
-                        ? tipAttrs(
-                            "Hedon reconnects when you apply. Toys stop briefly.",
-                          )
-                        : {})}
-                    >
-                      Apply
-                    </Button>
+                  <div className="flex justify-end">
+                    <KeyBar>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="m-0"
+                        disabled={isReconnecting}
+                        onClick={() =>
+                          setDraft({
+                            bind: config.networking.bind,
+                            remote: config.networking.remote,
+                          })
+                        }
+                      >
+                        Revert
+                      </Button>
+                      <Button
+                        type="submit"
+                        className="m-0"
+                        disabled={isReconnecting}
+                        {...(isEnabled
+                          ? tipAttrs(
+                              "Hedon reconnects when you apply. Toys stop briefly.",
+                            )
+                          : {})}
+                      >
+                        Apply
+                      </Button>
+                    </KeyBar>
                   </div>
                 </SettingsBlock>
               )}

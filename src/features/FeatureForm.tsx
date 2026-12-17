@@ -172,20 +172,13 @@ export default function FeatureForm({
       {switchSlot &&
         createPortal(
           <label
-            className="flex cursor-pointer items-center gap-2 text-[13px] text-theme-muted"
+            className="flex cursor-pointer items-center"
             {...tipAttrs(
               feature.feature_enabled
                 ? "On: this motor follows its settings"
                 : "Off: this motor stays still",
             )}
           >
-            <span
-              className={
-                feature.feature_enabled ? "text-theme-text" : undefined
-              }
-            >
-              {feature.feature_enabled ? "On" : "Off"}
-            </span>
             <Switch
               size="small"
               aria-label="Motor on"
