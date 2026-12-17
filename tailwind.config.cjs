@@ -72,8 +72,10 @@ module.exports = {
 			},
 			borderRadius: {
 				lg: 'var(--radius)',
-				md: 'calc(var(--radius) - 2px)',
-				sm: 'calc(var(--radius) - 4px)'
+				// Buttons, keys, fields, switches and menu rows: one corner
+				md: 'var(--key-radius)',
+				// Inside those, e.g. a Segments part
+				sm: 'calc(var(--key-radius) - 2px)'
 			},
 			// Every colour comes from the active theme (src/theme/), which sets
 			// --theme-<role> CSS variables as "r g b" so opacity modifiers like

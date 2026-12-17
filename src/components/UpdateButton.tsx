@@ -20,7 +20,7 @@ export default function UpdateButton({ enabled }: { enabled: boolean }) {
         toast.info(`No update available`);
       }
     } catch (e) {
-      toast.error(`Could not update!\n${errorText(e)}`);
+      toast.error(`Couldn't update\n${errorText(e)}`);
     } finally {
       setUpdating(false);
     }

@@ -155,7 +155,8 @@ export type StatusLight = "ok" | "partial" | "problem" | "off";
 export type StatusBarNav = {
   /** Opens an app page (an ExtensionPage's id, and optionally an item) */
   openPage: (id: string, item?: string | null) => void;
-  openSettings: () => void;
+  /** Opens Settings, at a section if given (its id, e.g. "vrchat") */
+  openSettings: (section?: string) => void;
 };
 
 /** What a status bar item shows now */

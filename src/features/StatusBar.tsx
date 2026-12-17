@@ -151,7 +151,7 @@ function StatusIcon({ item }: { item: StatusBarItemState }) {
         side="top"
         align="start"
         sideOffset={8}
-        className="w-64 overflow-hidden rounded-xl border-0 bg-theme-raised p-0 text-xs text-theme-text shadow-theme-tooltip"
+        className="w-64 overflow-hidden rounded-xl bg-theme-raised p-0 text-xs text-theme-text shadow-theme-tooltip"
       >
         <div className="flex items-center gap-2 px-3 pt-2.5 text-sm font-semibold">
           <LitIcon light={item.light} plain>
@@ -309,7 +309,10 @@ function useVrchatItem(nav: StatusBarNav): StatusBarItemState {
     tip,
     title: "VRChat",
     rows,
-    link: { label: "Connection settings", onClick: nav.openSettings },
+    link: {
+      label: "Connection settings",
+      onClick: () => nav.openSettings("vrchat"),
+    },
   };
 }
 
@@ -352,7 +355,7 @@ function useAboutItem(
     rows: canUpdate ? [{ label: "Version", value: version }] : undefined,
     link: {
       label: canUpdate ? "Update in Settings" : "Settings",
-      onClick: nav.openSettings,
+      onClick: () => nav.openSettings("about"),
     },
   };
 }

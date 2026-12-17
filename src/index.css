@@ -12,6 +12,8 @@
 :root {
   overflow: hidden;
   --radius: 0.9rem;
+  /* Every button, key, field and switch: one corner (rounded-md) */
+  --key-radius: 0.375rem;
   color: rgb(var(--theme-text));
   /*
    * The page background lives on <html> only. If <body> also had an opaque
@@ -45,6 +47,26 @@ body {
   ) !important;
   /* Transparent so the pattern layer (body::before) shows through */
   background: transparent;
+}
+
+/*
+ * An app, not a page: dragging across labels, buttons and lists selects
+ * nothing. What you type, code and logs, and the toasts stay selectable, so
+ * names, addresses and errors can still be copied. Anything else can opt in
+ * with select-text.
+ */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+input,
+textarea,
+[contenteditable="true"],
+pre,
+code,
+[data-sonner-toast] {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 /*
@@ -154,6 +176,71 @@ html[data-corners="sharp"] .wordmark-badge {
   ::selection {
     @apply bg-theme-primary/40 text-theme-text;
   }
+
+  /*
+   * One focus ring for everything you can Tab to, in the accent, shown only
+   * for the keyboard. :where keeps it at no weight, so a control with its
+   * own focus look (a slider's thumb, a text field's glow) keeps that.
+   */
+  :where(
+    button,
+    a[href],
+    summary,
+    [tabindex]:not([tabindex="-1"]),
+    [role="button"],
+    [role="tab"],
+    [role="switch"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="option"],
+    [role="menuitem"]
+  ):where(:focus-visible) {
+    outline: 2px solid rgb(var(--theme-primary) / 0.8);
+    outline-offset: 2px;
+  }
+  /* Inside joined keys the ring sits within the key, so the next one
+     doesn't hide it */
+  :where(.key-bar, .graph-toolbar, [role="radiogroup"]) :where(:focus-visible) {
+    outline-offset: -2px;
+  }
+  /* Text fields show focus with their own glow (.theme-input) */
+  :where(input, textarea, select):where(:focus-visible) {
+    outline: none;
+  }
+
+  /*
+   * The arrow over words, the hand over what can be clicked, the I-beam
+   * only where you can type. Text can't be selected (see body above), so an
+   * I-beam over a label would promise something that isn't there.
+   */
+  body {
+    cursor: default;
+  }
+  :where(
+    button,
+    a[href],
+    summary,
+    label[for],
+    [role="button"],
+    [role="tab"],
+    [role="switch"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="option"],
+    [role="menuitem"]
+  ) {
+    cursor: pointer;
+  }
+  :where(
+    input:not([type="range"], [type="checkbox"], [type="radio"]),
+    textarea,
+    [contenteditable="true"]
+  ) {
+    cursor: text;
+  }
+  :where(:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+  }
 }
 
 @layer components {
@@ -189,6 +276,31 @@ html[data-corners="sharp"] .wordmark-badge {
       rgb(var(--theme-background) / calc(var(--panel-opacity, 1) * 0.55)) 45%,
       rgb(var(--theme-background) / 0) 100%
     );
+  }
+  /* Under the pointer the list lights a little in the theme's accent,
+     fading the same way, so it's clear which part of the window you're in */
+  .side-list-fade::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgb(var(--theme-primary) / 0.08) 0%,
+      rgb(var(--theme-primary) / 0.04) 55%,
+      rgb(var(--theme-primary) / 0) 100%
+    );
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .side-list-fade:hover::after {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .side-list-fade::after {
+      transition: none;
+    }
   }
   /* A page title's line: from past the page's list (--side-list-right, set
      by SideList), or the full width on a page without one */
@@ -360,45 +472,60 @@ html[data-corners="sharp"] .wordmark-badge {
  * app's own on/off).
  */
 .hedon-switch {
-  width: 1.9em;
-  height: 1.125em;
-  border-radius: 0.3em;
+  display: inline-grid;
+  width: 1.8em;
+  height: 1.25em;
+  /* The keys' corner; square inside a KeyBar */
+  border-radius: var(--key-radius);
+  /* Under the face, so the on tint sits on a key, not on a bar's dark line */
   background: rgb(var(--theme-raised));
-  transition: background-color 0.2s;
 }
-.hedon-switch .sw-label {
-  position: absolute;
-  inset-inline: 0;
-  top: 0.19em;
-  text-align: center;
-  font-size: 0.47em;
+.hedon-switch .sw-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding-bottom: 0.12em;
+  border-radius: inherit;
+  background: rgb(var(--theme-raised));
+  font-size: 0.44em;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.08em;
   color: rgb(var(--theme-muted));
-  transition: color 0.2s;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
 }
+/* Hovered, a light wash over whatever it shows */
+.hedon-switch:not(:disabled):hover .sw-face {
+  background-image: linear-gradient(
+    rgb(var(--theme-text) / 0.06),
+    rgb(var(--theme-text) / 0.06)
+  );
+}
+.hedon-switch:not(:disabled):hover[data-state="unchecked"] .sw-face {
+  color: rgb(var(--theme-text) / 0.85);
+}
+.hedon-switch[data-state="checked"] .sw-face {
+  background-color: rgb(var(--sw-on) / 0.18);
+  color: rgb(var(--theme-text));
+}
+/* The lamp along its foot, glowing when on (sized in the face's em) */
 .hedon-switch .sw-lamp {
   position: absolute;
-  left: 0.44em;
-  right: 0.44em;
-  bottom: 0.25em;
-  height: 0.125em;
-  border-radius: 0.125em;
+  left: 30%;
+  right: 30%;
+  bottom: 0.45em;
+  height: 0.3em;
+  border-radius: 0.3em;
   background: rgb(var(--theme-border));
   transition:
     background-color 0.2s,
     box-shadow 0.2s;
 }
-.hedon-switch[data-state="checked"] {
-  background: rgb(var(--sw-on) / 0.15);
-}
-.hedon-switch[data-state="checked"] .sw-label {
-  color: rgb(var(--theme-text));
-}
 .hedon-switch[data-state="checked"] .sw-lamp {
   background: rgb(var(--sw-on));
-  box-shadow: 0 0 0.3em rgb(var(--sw-on) / 0.8);
+  box-shadow: 0 0 0.75em rgb(var(--sw-on) / 0.8);
 }
 @media (prefers-reduced-motion: reduce) {
   .hedon-switch,
@@ -419,7 +546,7 @@ html[data-corners="sharp"] .wordmark-badge {
   align-items: stretch;
   gap: 1px;
   overflow: hidden;
-  border-radius: 0.375rem;
+  border-radius: var(--key-radius);
   background: rgb(var(--theme-background) / 0.7);
 }
 .key-bar button {
@@ -428,6 +555,13 @@ html[data-corners="sharp"] .wordmark-badge {
 }
 .key-bar button:active {
   transform: none;
+}
+/* A disabled part keeps its key, so the bar stays whole: only what's on it
+   dims */
+.key-bar button:disabled {
+  opacity: 1;
+  background-color: rgb(var(--theme-raised));
+  color: rgb(var(--theme-muted) / 0.45);
 }
 
 /*
@@ -461,16 +595,16 @@ html[data-corners="sharp"] .wordmark-badge {
 }
 /* The key's round corners: on its ends, across or down */
 .band-half:first-child {
-  border-radius: calc(var(--radius) - 2px) 0 0 calc(var(--radius) - 2px);
+  border-radius: var(--key-radius) 0 0 var(--key-radius);
 }
 .band-half:last-child {
-  border-radius: 0 calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0;
+  border-radius: 0 var(--key-radius) var(--key-radius) 0;
 }
 .is-stacked .band-half:first-child {
-  border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0;
+  border-radius: var(--key-radius) var(--key-radius) 0 0;
 }
 .is-stacked .band-half:last-child {
-  border-radius: 0 0 calc(var(--radius) - 2px) calc(var(--radius) - 2px);
+  border-radius: 0 0 var(--key-radius) var(--key-radius);
 }
 .band-half:hover:not(:disabled) {
   background-color: rgb(var(--theme-raised) / 0.7);
@@ -663,7 +797,8 @@ html[data-corners="sharp"] .wordmark-badge {
 
 /*
  * Settings rows (src/components/SettingsPage.tsx): a faint line between
- * rows; under the pointer a row lights up with a line on its left. While
+ * rows; under the pointer a row lights up, brighter toward its control,
+ * with a line on that side, to lead the eye there. While
  * finding a setting, a section with nothing left that matches goes away
  * (unless its own name matches).
  */
@@ -674,8 +809,13 @@ html[data-corners="sharp"] .wordmark-badge {
   box-shadow: 0 -1px 0 rgb(var(--theme-border) / 0.4);
 }
 .settings-row:hover {
-  background: rgb(var(--theme-raised) / 0.7);
-  box-shadow: inset 2px 0 0 rgb(var(--theme-secondary));
+  /* Brighter toward the control, as the line on that side */
+  background: linear-gradient(
+    90deg,
+    rgb(var(--theme-raised) / 0.08),
+    rgb(var(--theme-raised) / 0.95)
+  );
+  box-shadow: inset -2px 0 0 rgb(var(--theme-secondary));
 }
 .settings-section[data-searching]:not([data-title-match]):not(
     :has(.settings-row:not([hidden]), .settings-block:not([hidden]))
@@ -766,6 +906,25 @@ html[data-corners="sharp"] .wordmark-badge {
   .tour-arrow-nudge,
   .tour-card,
   [data-tour-lit] {
+    animation: none;
+  }
+}
+
+/*
+ * A page fades in as you open it (each page is its own component, so this
+ * plays on switching pages, not on every change within one). Opacity only:
+ * a transform would move fixed popups and the list's measured edges.
+ */
+[data-page] > * {
+  animation: page-in 180ms ease-out;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-page] > * {
     animation: none;
   }
 }

@@ -32,7 +32,7 @@ export async function handleToyAlter(newToy: FeVCToy) {
       );
     }
   } catch (e) {
-    toast.error(`Could not alter toy!\n${errorText(e)}`);
+    toast.error(`Couldn't save the toy's settings\n${errorText(e)}`);
   }
 }
 
@@ -90,7 +90,7 @@ export function useToys() {
         }, {} as ToyMap),
       );
     } catch (e) {
-      toast.error(`Could not load offline toys\n${errorText(e)}`);
+      toast.error(`Couldn't load the offline toys\n${errorText(e)}`);
     }
   }
 
@@ -104,7 +104,7 @@ export function useToys() {
       await invoke(INVOKE.REMOVE_OFFLINE_TOY, { toyName: toy.toy_name });
       toast.success(`Removed ${toy.toy_name}`);
     } catch (e) {
-      toast.error(`Could not remove ${toy.toy_name}\n${errorText(e)}`);
+      toast.error(`Couldn't remove ${toy.toy_name}\n${errorText(e)}`);
     }
     await syncOfflineToys();
   }

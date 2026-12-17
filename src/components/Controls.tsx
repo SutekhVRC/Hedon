@@ -124,13 +124,9 @@ export function Stepper<T>({
     if (next) onChange(next.value);
   };
   const button =
-    "grid h-7 w-7 place-items-center text-theme-muted transition-colors hover:bg-theme-raised hover:text-theme-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
+    "grid h-7 w-7 place-items-center bg-theme-raised text-theme-text transition-colors hover:bg-theme-primary/15 disabled:cursor-not-allowed disabled:text-theme-muted disabled:opacity-40 disabled:hover:bg-theme-raised";
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className="inline-flex items-center overflow-hidden rounded-md border border-theme-border bg-theme-background"
-    >
+    <div role="group" aria-label={label} className="key-bar">
       <button
         type="button"
         aria-label={`Less ${label.toLowerCase()}`}
@@ -142,7 +138,7 @@ export function Stepper<T>({
       </button>
       <span
         aria-live="polite"
-        className="min-w-[4.5rem] border-x border-theme-border px-2 text-center text-[13px] tabular-nums text-theme-text"
+        className="grid min-w-[4.5rem] place-items-center bg-theme-raised px-2 text-[13px] tabular-nums text-theme-text"
       >
         {current}
       </span>
@@ -234,7 +230,7 @@ export function CopyValue({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch (e) {
-      toast.error(`Could not copy\n${errorText(e)}`);
+      toast.error(`Couldn't copy\n${errorText(e)}`);
     }
   }
   return (
@@ -290,13 +286,9 @@ export function NumberStepper({
     onCommit(Number(next.toFixed(6)));
   };
   const button =
-    "grid h-7 w-7 place-items-center text-theme-muted transition-colors hover:bg-theme-raised hover:text-theme-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
+    "grid h-7 w-7 place-items-center bg-theme-raised text-theme-text transition-colors hover:bg-theme-primary/15 disabled:cursor-not-allowed disabled:text-theme-muted disabled:opacity-40 disabled:hover:bg-theme-raised";
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className="inline-flex items-center overflow-hidden rounded-md border border-theme-border bg-theme-background"
-    >
+    <div role="group" aria-label={label} className="key-bar">
       <button
         type="button"
         aria-label={`Less ${label.toLowerCase()}`}
@@ -306,7 +298,7 @@ export function NumberStepper({
       >
         <Minus className="h-3.5 w-3.5" />
       </button>
-      <span className="grid min-w-[3.5rem] place-items-center border-x border-theme-border px-1 text-[13px]">
+      <span className="grid min-w-[3.5rem] place-items-center bg-theme-raised px-1 text-[13px]">
         <EditableNumber
           variant="bare"
           value={value}
@@ -383,7 +375,7 @@ export function RangeSlider({
           ))}
         </div>
       </div>
-      <span className="inline-flex min-w-[4.75rem] items-center justify-center rounded-full bg-theme-primary/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-theme-primary">
+      <span className="inline-flex min-w-[4.75rem] items-center justify-center rounded-md bg-theme-primary/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-theme-primary">
         <EditableNumber
           variant="bare"
           value={value[0]}

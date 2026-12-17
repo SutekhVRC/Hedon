@@ -218,7 +218,7 @@ function OscQueryRows({
         );
       }
     } catch (e) {
-      toast.error(`Could not change port 9001!\n${errorText(e)}`);
+      toast.error(`Couldn't change port 9001\n${errorText(e)}`);
     } finally {
       setChangingPort(false);
     }
@@ -369,6 +369,7 @@ export default function Config({
   version,
   appName,
   disableOnPortChange,
+  section,
 }: {
   config: FeHedonConfig;
   refreshConfig: () => Promise<void>;
@@ -378,6 +379,8 @@ export default function Config({
   /** The app's product name, e.g. Hedon */
   appName: string;
   disableOnPortChange: () => Promise<void>;
+  /** A section to open at */
+  section?: { id: string; at: number };
 }) {
   const {
     isEnabled,
@@ -435,7 +438,7 @@ export default function Config({
       await refreshConfig();
     } catch (e) {
       setGeneral((g) => ({ ...g, [key]: !value }));
-      toast.error(`Could not save setting!\n${errorText(e)}`);
+      toast.error(`Couldn't save the setting\n${errorText(e)}`);
     }
   }
 
@@ -451,7 +454,7 @@ export default function Config({
       await refreshConfig();
     } catch (e) {
       setIntensity(previous);
-      toast.error(`Could not save master intensity!\n${errorText(e)}`);
+      toast.error(`Couldn't save the intensity\n${errorText(e)}`);
     }
   }
 
@@ -464,7 +467,7 @@ export default function Config({
       );
       await refreshConfig();
     } catch (e) {
-      toast.error(`Could not save scan length!\n${errorText(e)}`);
+      toast.error(`Couldn't save the scan length\n${errorText(e)}`);
     }
   }
 
@@ -496,7 +499,7 @@ export default function Config({
           : "Switched to manual addresses") + (on ? " and reconnected" : ""),
       );
     } catch (e) {
-      toast.error(`Could not switch connection mode!\n${errorText(e)}`);
+      toast.error(`Couldn't switch the connection mode\n${errorText(e)}`);
     }
   }
 
@@ -522,7 +525,7 @@ export default function Config({
           : "Connection settings applied",
       );
     } catch (e) {
-      toast.error(`Could not save connection settings!\n${errorText(e)}`);
+      toast.error(`Couldn't save connection settings\n${errorText(e)}`);
     }
   }
 
@@ -543,7 +546,7 @@ export default function Config({
           "Couldn't find VRChat's OSC folder\nIn VRChat, use Action Menu > Options > OSC > Reset Config instead",
         );
       } else {
-        toast.error(`Could not clear avatar OSC configs!\n${errorText(e)}`);
+        toast.error(`Couldn't reset VRChat's OSC configs\n${errorText(e)}`);
       }
     }
   }
@@ -554,7 +557,7 @@ export default function Config({
     try {
       await invoke(INVOKE.OPEN_LOG_FOLDER);
     } catch (e) {
-      toast.error(`Could not open the log folder\n${errorText(e)}`);
+      toast.error(`Couldn't open the log folder\n${errorText(e)}`);
     }
   }
 
@@ -582,7 +585,7 @@ export default function Config({
       setResets((n) => n + 1);
       toast.info("Settings reset to defaults. Turn Hedon back on.");
     } catch (e) {
-      toast.error(`Could not reset settings!\n${errorText(e)}`);
+      toast.error(`Couldn't reset settings\n${errorText(e)}`);
     }
   }
 
@@ -828,7 +831,11 @@ export default function Config({
             label="Reset VRChat OSC configs"
             tip="Deletes VRChat's saved avatar OSC files so they get regenerated. Try it if avatar parameters stop working."
           >
-            <Button variant="danger" className="m-0" onClick={resetOsc}>
+            <Button
+              variant={confirmReset ? "confirm" : "danger"}
+              className="m-0"
+              onClick={resetOsc}
+            >
               {confirmReset ? "Click again" : "Reset"}
             </Button>
           </SettingsRow>
@@ -839,7 +846,7 @@ export default function Config({
             keywords="defaults"
           >
             <Button
-              variant="danger"
+              variant={confirmSettingsReset ? "confirm" : "danger"}
               className="m-0"
               disabled={isReconnecting}
               onClick={resetSettings}
@@ -901,6 +908,11 @@ export default function Config({
   ];
 
   return (
-    <SettingsPage title="Settings" Icon={SettingsIcon} sections={sections} />
+    <SettingsPage
+      title="Settings"
+      Icon={SettingsIcon}
+      sections={sections}
+      open={section}
+    />
   );
 }

@@ -88,7 +88,7 @@ export default function Diagnostics({ toys }: { toys: FeVCToy[] }) {
       await copyText(text);
       toast.info("Copied to clipboard");
     } catch (e) {
-      toast.error(`Could not copy to clipboard!\n${errorText(e)}`);
+      toast.error(`Couldn't copy\n${errorText(e)}`);
     }
   }
 
@@ -98,7 +98,6 @@ export default function Diagnostics({ toys }: { toys: FeVCToy[] }) {
         className="mb-3"
         icon={<DiagnosticsIcon className="h-5 w-5" />}
         title="Diagnostics"
-        subtitle="What VRChat sends, what your toys make of it, and what Hedon notices"
       />
 
       {!isEnabled ? (
@@ -137,7 +136,7 @@ export default function Diagnostics({ toys }: { toys: FeVCToy[] }) {
               onChange={(e) => setFilter(e.target.value)}
               placeholder="Filter, e.g. OGB/ or Boop"
               aria-label="Filter"
-              className="min-w-[8rem] flex-1 rounded-md border border-theme-border bg-theme-surface px-3 py-1 text-sm text-theme-text placeholder:text-theme-muted focus:border-theme-primary focus:outline-none"
+              className="theme-input min-w-[8rem] flex-1 text-sm"
             />
             <KeyBar>
               <IconButton
@@ -287,7 +286,7 @@ async function copyParameter(name: string) {
     await copyText(name);
     toast.info(`Copied ${name}`);
   } catch (e) {
-    toast.error(`Could not copy to clipboard!\n${errorText(e)}`);
+    toast.error(`Couldn't copy\n${errorText(e)}`);
   }
 }
 
@@ -449,7 +448,7 @@ function OscLogTab({ log }: { log: LogRow[] }) {
   const { rows, hint } = newestFirst(log);
   return (
     <Section title="OSC messages" hint={hint}>
-      <div className="flex flex-col font-mono text-xs">
+      <div className="flex select-text flex-col font-mono text-xs">
         {rows.map((e) => (
           <div
             key={e.id}

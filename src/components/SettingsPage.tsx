@@ -10,6 +10,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { BookOpen, Search, X, type LucideIcon } from "lucide-react";
 import {
   createContext,
+  Fragment,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -69,10 +70,14 @@ export default function SettingsPage({
   title,
   Icon,
   sections,
+  open,
 }: {
   title: string;
   Icon: Icon;
   sections: SettingsSectionDef[];
+  /** A section to show, e.g. from a status bar link; `at` changes each time
+   *  it's asked for, so the same one can be asked for again */
+  open?: { id: string; at: number };
 }) {
   const [query, setQuery] = useState("");
   const q = normalise(query);
@@ -155,6 +160,25 @@ export default function SettingsPage({
     });
     setActive(id);
   }
+
+  // Asked to show a section: there at once, as if it were opened there
+  // (an empty search, so it can't be hidden)
+  const openId = open?.id;
+  const openAt = open?.at;
+  useEffect(() => {
+    if (!openId) return;
+    setQuery("");
+    const frame = requestAnimationFrame(() => {
+      const target = scroller.current?.querySelector(
+        `[data-section="${openId}"]`,
+      );
+      if (!target) return;
+      endJump();
+      target.scrollIntoView({ behavior: "auto", block: "start" });
+      setActive(openId);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [openId, openAt]);
 
   return (
     <SearchContext.Provider value={q}>
@@ -286,7 +310,7 @@ export type SettingTip = string | { text: string; link?: string };
 /**
  * One setting: a small quiet icon, label (tip on hover), a few muted words,
  * and the control on the right. Under the pointer the row lights up with a line on
- * its left. `light` shows how it's going on the icon, as on the status
+ * its right, by the control. `light` shows how it's going on the icon, as on the status
  * bar: its colour, the mark's ring turning while partly there, a "!" on a
  * problem.
  */
@@ -327,6 +351,16 @@ export function SettingsRow({
     .filter(Boolean)
     .join(" ");
   const hidden = q !== "" && !sectionMatch && !matches(words, q);
+  // Found by its tip alone: the tip shows under the row while searching,
+  // lit, so it's clear why the row is here
+  const subText = typeof sub === "string" ? sub : "";
+  const foundInTip =
+    q !== "" &&
+    !hidden &&
+    !sectionMatch &&
+    !!tipText &&
+    !matches(`${label} ${subText}`, q) &&
+    matches(`${label} ${subText} ${tipText}`, q);
 
   return (
     <div
@@ -355,7 +389,7 @@ export function SettingsRow({
               )}
               {...(tipText ? tipAttrs(tipText, { title: label }) : {})}
             >
-              {label}
+              <Marked text={label} q={q} />
             </span>
             {extra}
             {link && <GuideButton label={label} link={link} />}
@@ -368,7 +402,12 @@ export function SettingsRow({
                 subTone === "danger" ? "text-theme-danger" : "text-theme-muted",
               )}
             >
-              {sub}
+              {typeof sub === "string" ? <Marked text={sub} q={q} /> : sub}
+            </div>
+          )}
+          {foundInTip && (
+            <div className="line-clamp-2 whitespace-pre-line text-xs text-theme-muted">
+              <Marked text={tipText} q={q} />
             </div>
           )}
         </div>
@@ -381,12 +420,40 @@ export function SettingsRow({
   );
 }
 
+/**
+ * `text` with the start of each word the search found lit, so it's clear
+ * why the row is shown
+ */
+function Marked({ text, q }: { text: string; q: string }) {
+  const parts = q.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return <>{text}</>;
+  return (
+    <>
+      {text.split(/([\p{L}\p{N}]+)/u).map((piece, i) => {
+        const lower = piece.toLowerCase();
+        const hit = parts
+          .filter((part) => lower.startsWith(part))
+          .reduce((a, b) => (b.length > a.length ? b : a), "");
+        if (!hit) return piece;
+        return (
+          <Fragment key={i}>
+            <mark className="rounded-sm bg-theme-primary/25 text-theme-text">
+              {piece.slice(0, hit.length)}
+            </mark>
+            {piece.slice(hit.length)}
+          </Fragment>
+        );
+      })}
+    </>
+  );
+}
+
 function GuideButton({ label, link }: { label: string; link: string }) {
   async function open() {
     try {
       await invoke(INVOKE.OPEN_BROWSER, { link });
     } catch (e) {
-      toast.error(`Could not open browser\n${errorText(e)}`);
+      toast.error(`Couldn't open the browser\n${errorText(e)}`);
     }
   }
   return (
