@@ -1,0 +1,52 @@
+name: downloads-badge
+
+# Counts real downloads for the README badge. Shields' own downloads badge
+# counts every release file, and most of that is latest.json, which the app
+# fetches each time it checks for updates. This counts installers and update
+# packages, and leaves out latest.json and the .sig signature files.
+#
+# The count goes to badges/downloads.json on the "badges" branch (one commit,
+# replaced each run), which the README reads through Shields' endpoint badge.
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - name: count downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          total=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[].assets[] | select(.name != "latest.json" and (.name | endswith(".sig") | not)) | .download_count' \
+            | awk '{ s += $1 } END { print s + 0 }')
+          if [ "$total" -ge 1000000 ]; then
+            message=$(awk -v n="$total" 'BEGIN { printf "%.1fM", n / 1000000 }')
+          elif [ "$total" -ge 1000 ]; then
+            message=$(awk -v n="$total" 'BEGIN { printf "%.1fk", n / 1000 }')
+          else
+            message="$total"
+          fi
+          echo "Real downloads: $total ($message)"
+          mkdir out
+          printf '{"schemaVersion":1,"label":"downloads","message":"%s","color":"pink"}\n' "$message" > out/downloads.json
+      - name: publish to the badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          git init -q -b badges
+          git add downloads.json
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Downloads badge"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges

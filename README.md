@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/SutekhVRC/Hedon/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/SutekhVRC/Hedon?style=for-the-badge&color=pink&label=release" /></a>
-  <a href="https://github.com/SutekhVRC/Hedon/releases/latest"><img alt="Total downloads" src="https://img.shields.io/github/downloads/SutekhVRC/Hedon/total?style=for-the-badge&color=pink" /></a>
+  <a href="https://github.com/SutekhVRC/Hedon/releases/latest"><img alt="Total downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FSutekhVRC%2FHedon%2Fbadges%2Fdownloads.json&style=for-the-badge&color=pink" /></a>
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/SutekhVRC/Hedon?style=for-the-badge&color=pink" /></a>
 </p>
 
