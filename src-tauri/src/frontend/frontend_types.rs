@@ -43,6 +43,8 @@ pub struct FeHedonConfig {
     pub window_frame: WindowFrame,
     /// The first-start tour was shown (finished or skipped).
     pub tour_seen: bool,
+    /// Lovense devices without a known model ("Lovense Device") connect.
+    pub allow_generic_lovense: bool,
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone, TS)]

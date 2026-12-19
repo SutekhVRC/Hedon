@@ -42,4 +42,8 @@ window_frame: WindowFrame,
 /**
  * The first-start tour was shown (finished or skipped).
  */
-tour_seen: boolean, };
+tour_seen: boolean, 
+/**
+ * Lovense devices without a known model ("Lovense Device") connect.
+ */
+allow_generic_lovense: boolean, };

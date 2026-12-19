@@ -22,7 +22,7 @@
   &nbsp;·&nbsp;
   <a href="https://hedon.sutekh.gay/guide/"><b>Guide</b></a>
   &nbsp;·&nbsp;
-  <a href="https://discord.gg/C8ACSGSyfq"><b>Discord</b></a>
+  <a href="https://discord.gg/nuBFFd6abF"><b>Discord</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/SutekhVRC/Hedon/issues"><b>Report a bug</b></a>
 </p>
@@ -91,7 +91,7 @@ Every guide is on [Hedon's website](https://hedon.sutekh.gay/guide/).
 ## Community
 
 <p align="center">
-  <a href="https://discord.gg/C8ACSGSyfq">
+  <a href="https://discord.gg/nuBFFd6abF">
     <img alt="Join the Hedon Discord" src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40" />
   </a>
   &nbsp;
@@ -104,7 +104,7 @@ Every guide is on [Hedon's website](https://hedon.sutekh.gay/guide/).
   Get help, share avatar setups, suggest features and hang out.
 </p>
 
-Found a bug or have an idea? [Open an issue](https://github.com/SutekhVRC/Hedon/issues) or tell us on [Discord](https://discord.gg/C8ACSGSyfq).
+Found a bug or have an idea? [Open an issue](https://github.com/SutekhVRC/Hedon/issues) or tell us on [Discord](https://discord.gg/nuBFFd6abF).
 
 ## Contributing
 

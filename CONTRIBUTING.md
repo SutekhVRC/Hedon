@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping out! Bugs and ideas are welcome as [issues](https://github.com/SutekhVRC/Hedon/issues) or on [Discord](https://discord.gg/C8ACSGSyfq). For code, open a pull request against `main`.
+Thanks for helping out! Bugs and ideas are welcome as [issues](https://github.com/SutekhVRC/Hedon/issues) or on [Discord](https://discord.gg/nuBFFd6abF). For code, open a pull request against `main`.
 
 ## Building from source
 

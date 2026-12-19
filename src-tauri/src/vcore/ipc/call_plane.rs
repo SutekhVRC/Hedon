@@ -290,6 +290,7 @@ pub fn native_get_hedon_config(vc_state: tauri::State<'_, VCStateMutex>) -> FeHe
         background_art: config.background_art,
         window_frame: config.window_frame,
         tour_seen: config.tour_seen,
+        allow_generic_lovense: config.allow_generic_lovense,
     }
 }
 
@@ -361,6 +362,11 @@ pub fn native_set_hedon_config(
         vc_lock.config.background_art = within(fe_vc_config.background_art, 0.0, 1.0);
         vc_lock.config.window_frame = fe_vc_config.window_frame;
         vc_lock.config.tour_seen = fe_vc_config.tour_seen;
+        // Hedon's own toy service is made with it, so it starts again
+        if vc_lock.config.allow_generic_lovense != fe_vc_config.allow_generic_lovense {
+            vc_lock.config.allow_generic_lovense = fe_vc_config.allow_generic_lovense;
+            vc_lock.restart_local_toy_service();
+        }
         // Applies straight away, including to toys that are already running
         vc_lock.safety.set_intensity(master_intensity);
 

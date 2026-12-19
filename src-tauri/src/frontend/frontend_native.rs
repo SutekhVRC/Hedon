@@ -319,7 +319,7 @@ pub fn alter_toy(
 #[tauri::command(async)]
 pub fn open_default_browser(link: FeBrowserLink) -> Result<(), VCFeError> {
     let url = match link {
-        FeBrowserLink::Discord => "https://discord.gg/C8ACSGSyfq",
+        FeBrowserLink::Discord => "https://discord.gg/rHMJzfVBuw",
         FeBrowserLink::Github => "https://github.com/SutekhVRC/Hedon",
         FeBrowserLink::Guide => "https://hedon.sutekh.gay/guide/",
         FeBrowserLink::VRChatGroup => "https://vrc.group/VIBE.9503",

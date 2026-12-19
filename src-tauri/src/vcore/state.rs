@@ -386,6 +386,14 @@ impl HedonState {
         }
     }
 
+    /// Starts Hedon's own toy service again, for a setting it's made with
+    /// (toys on it disconnect). Nothing happens on Intiface.
+    pub fn restart_local_toy_service(&self) {
+        if let Some(tx) = &self.toy_connection_tx {
+            tx.send_if_modified(|current| *current == ToyConnection::Local);
+        }
+    }
+
     /*
     pub async fn destroy_ceh(&mut self) {
 
