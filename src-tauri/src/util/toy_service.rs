@@ -162,12 +162,18 @@ pub enum ToyServiceStatus {
     Failed(String),
 }
 
-/// Connects to the server `connection` names.
-async fn connect(connection: &ToyConnection) -> Result<ButtplugClient, String> {
+/// Connects to the server `connection` names. Hedon's own takes
+/// `allow_generic_lovense` (see HedonConfig).
+async fn connect(
+    connection: &ToyConnection,
+    allow_generic_lovense: bool,
+) -> Result<ButtplugClient, String> {
     match connection {
-        ToyConnection::Local => bluetooth::vc_toy_client_server_init(CLIENT_NAME)
-            .await
-            .map_err(|e| format!("Couldn't start Hedon's toy service: {e:?}")),
+        ToyConnection::Local => {
+            bluetooth::vc_toy_client_server_init(CLIENT_NAME, allow_generic_lovense)
+                .await
+                .map_err(|e| format!("Couldn't start Hedon's toy service: {e:?}"))
+        }
         ToyConnection::Intiface { address } => {
             let transport = ButtplugWebsocketClientTransport::new_insecure_connector(address);
             let connector =
@@ -198,13 +204,14 @@ pub struct ToyServiceContext {
 pub async fn run(ctx: ToyServiceContext, mut connection: watch::Receiver<ToyConnection>) {
     loop {
         let current = connection.borrow_and_update().clone();
+        let allow_generic_lovense = ctx.state.lock().config.allow_generic_lovense;
         *ctx.status.lock() = ToyServiceStatus::Connecting;
         info!("Toy service: connecting ({current:?})");
 
         // A change while connecting (e.g. to an address that doesn't
         // answer, which can take a while to fail) starts over at once
         let attempt = tokio::select! {
-            result = connect(&current) => Some(result),
+            result = connect(&current, allow_generic_lovense) => Some(result),
             changed = connection.changed() => {
                 if changed.is_err() {
                     return; // The app is closing

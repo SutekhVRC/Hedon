@@ -74,6 +74,13 @@ pub struct HedonConfig {
     /// older config files.
     #[serde(default)]
     pub window_frame: WindowFrame,
+    /// Lovense devices Buttplug couldn't name a model for ("Lovense
+    /// Device") connect. Off, Hedon's own Bluetooth refuses them, so a toy
+    /// that wasn't identified (often a weak signal) is disconnected and
+    /// tried again on the next scan. On for custom hardware that speaks the
+    /// Lovense protocol. Off in older config files.
+    #[serde(default)]
+    pub allow_generic_lovense: bool,
 }
 
 /// The main window's frame
@@ -139,6 +146,7 @@ impl Default for HedonConfig {
             toy_connection: ToyConnection::Local,
             intiface_addresses: Vec::new(),
             window_frame: WindowFrame::Hedon,
+            allow_generic_lovense: false,
         }
     }
 }

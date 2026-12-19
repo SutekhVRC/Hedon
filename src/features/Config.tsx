@@ -2,6 +2,7 @@ import {
   AboutIcon,
   AppearanceIcon,
   AutomaticIcon,
+  BluetoothIcon,
   ExpandAdvancedIcon,
   GeneralIcon,
   ListeningOnIcon,
@@ -12,6 +13,7 @@ import {
   NotificationsIcon,
   OpenToySettingsIcon,
   PortIcon,
+  ProcessorIcon,
   ResetIcon,
   ScanLengthIcon,
   ScanOnDisconnectIcon,
@@ -442,6 +444,29 @@ export default function Config({
     }
   }
 
+  // Shown at once; put back if saving fails
+  const [genericLovense, setGenericLovense] = useState(
+    config.allow_generic_lovense,
+  );
+  useEffect(() => {
+    setGenericLovense(config.allow_generic_lovense);
+  }, [config.allow_generic_lovense]);
+
+  async function saveGenericLovense(allow: boolean) {
+    setGenericLovense(allow);
+    try {
+      await trackSave(
+        invoke(INVOKE.SET_CONFIG, {
+          feVcConfig: { ...config, ...general, allow_generic_lovense: allow },
+        }),
+      );
+      await refreshConfig();
+    } catch (e) {
+      setGenericLovense(!allow);
+      toast.error(`Couldn't save the setting\n${errorText(e)}`);
+    }
+  }
+
   async function saveIntensity(value: number) {
     const previous = config.master_intensity;
     setIntensity(value);
@@ -818,6 +843,28 @@ export default function Config({
           </SettingsBlock>
           <SurfaceSettings />
         </>
+      ),
+    },
+    {
+      id: "advanced",
+      title: "Advanced",
+      Icon: ProcessorIcon,
+      body: (
+        <SettingsRow
+          icon={BluetoothIcon}
+          label="Unknown Lovense devices"
+          tip={
+            "Lets a Lovense device connect when Buttplug can't tell which model it is. It shows as \"Lovense Device\" with one vibrator.\nOff, it's turned away and tried again on the next scan, which usually names a real toy properly. Turn it on for custom hardware that uses the Lovense protocol.\nChanging it restarts Hedon's own Bluetooth, so connected toys drop until you scan again. It doesn't apply to Intiface."
+          }
+          keywords="lovense device generic custom hardware unknown model allow deny"
+        >
+          <Switch
+            size="small"
+            aria-label="Unknown Lovense devices"
+            checked={genericLovense}
+            onCheckedChange={saveGenericLovense}
+          />
+        </SettingsRow>
       ),
     },
     {
