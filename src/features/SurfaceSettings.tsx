@@ -51,7 +51,7 @@ export default function SurfaceSettings() {
       <SettingsRow
         icon={WindowFrameIcon}
         label="Window frame"
-        tip="Hedon's own frame, with its own title strip and window buttons, or your system's title bar and border."
+        tip="Hedon's own frame, or your system's title bar."
         keywords="title bar border decorations window manager"
         sub={restartToApply ? "shows when Hedon restarts" : undefined}
       >
@@ -92,7 +92,7 @@ export default function SurfaceSettings() {
       <SettingsRow
         icon={BackgroundArtIcon}
         label="Background art"
-        tip="The theme's pattern, large and in its colours, behind the panels. Best with See-through turned up."
+        tip="The theme's pattern behind the panels. Best with See-through turned up."
         keywords="wallpaper pattern background glow"
       >
         <LevelSlider

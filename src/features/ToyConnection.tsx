@@ -369,8 +369,7 @@ function AddressField({
           ),
         )}
         <div className="px-2 pb-0.5 pt-1 text-xs text-theme-muted">
-          A new address: type it in the field and press Enter. It&apos;s added
-          here once it connects.
+          Type a new address and press Enter. It&apos;s added once it connects.
         </div>
       </PopoverContent>
     </Popover>

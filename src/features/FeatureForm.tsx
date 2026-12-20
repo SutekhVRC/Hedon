@@ -529,8 +529,8 @@ function Parameters() {
         <div className="mt-1.5 flex items-start gap-1.5 text-xs text-theme-muted">
           <Info className="mt-px h-3.5 w-3.5 shrink-0" />
           <span>
-            Made by VRCFury: this name can change when the avatar is rebuilt. If
-            the toy stops reacting after you update the avatar, pick it again.
+            Made by VRCFury, so it can change when the avatar is rebuilt. Pick
+            it again if the toy stops reacting.
           </span>
         </div>
       );
@@ -542,7 +542,7 @@ function Parameters() {
     <SettingsRow
       icon={ParametersIcon}
       label="Parameters"
-      tip="Your avatar's parameters that drive this motor. Each one's mode sets how its value becomes a level; the strongest wins."
+      tip="The avatar parameters that drive this motor. The strongest wins."
       keywords="osc avatar"
       below={
         // Rows hang off a guide line from the icon above
