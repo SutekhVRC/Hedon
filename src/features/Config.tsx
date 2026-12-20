@@ -232,7 +232,7 @@ function OscQueryRows({
       <SettingsRow
         icon={ListeningOnIcon}
         label="Listening"
-        tip="Hedon's own port, on all network interfaces (reachable from your local network). VRChat finds it on its own and sends there, so it doesn't clash with other OSC apps."
+        tip="Hedon's own port. VRChat finds it by itself, so it doesn't clash with other OSC apps."
         sub={
           status?.error
             ? `Couldn't advertise Hedon: ${status.error}`
@@ -252,7 +252,7 @@ function OscQueryRows({
       <SettingsRow
         icon={VrchatIcon}
         label="VRChat"
-        tip="Whether VRChat has been found over OSCQuery. If it doesn't send anything, turn OSC off and on again in VRChat's Action Menu, or use Manual."
+        tip="Whether VRChat was found. If nothing arrives, turn OSC off and on in VRChat's Action Menu, or use Manual."
         light={status?.vrchat ? "ok" : "off"}
         lightTip={
           status?.vrchat
@@ -854,7 +854,7 @@ export default function Config({
           icon={BluetoothIcon}
           label="Unknown Lovense devices"
           tip={
-            "Lets a Lovense device connect when Buttplug can't tell which model it is. It shows as \"Lovense Device\" with one vibrator.\nOff, it's turned away and tried again on the next scan, which usually names a real toy properly. Turn it on for custom hardware that uses the Lovense protocol.\nChanging it restarts Hedon's own Bluetooth, so connected toys drop until you scan again. It doesn't apply to Intiface."
+            "Lets Lovense toys Buttplug can't identify connect, as \"Lovense Device\". Off, they're retried on the next scan.\nChanging it restarts Bluetooth, so connected toys drop."
           }
           keywords="lovense device generic custom hardware unknown model allow deny"
         >
@@ -876,7 +876,7 @@ export default function Config({
           <SettingsRow
             icon={ResetIcon}
             label="Reset VRChat OSC configs"
-            tip="Deletes VRChat's saved avatar OSC files so they get regenerated. Try it if avatar parameters stop working."
+            tip="Deletes VRChat's avatar OSC files so they're made again. Try it if avatar parameters stop working."
           >
             <Button
               variant={confirmReset ? "confirm" : "danger"}
@@ -889,7 +889,7 @@ export default function Config({
           <SettingsRow
             icon={ResetIcon}
             label="Reset Hedon settings"
-            tip="Puts every setting on this page back to its default and turns Hedon off. Your toys' settings are kept."
+            tip="Resets this page to defaults and turns Hedon off. Toy settings are kept."
             keywords="defaults"
           >
             <Button
@@ -905,7 +905,7 @@ export default function Config({
             icon={LogFilesIcon}
             label="Logs"
             tip={
-              "Attach Hedon.log to bug reports (Hedon.old.log is the session before).\nYour home folder, computer name, IP and Bluetooth addresses and VRChat IDs are left out."
+              "Attach Hedon.log to bug reports. Personal details are left out."
             }
             keywords="logs bug report"
           >

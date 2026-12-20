@@ -107,9 +107,7 @@ export default function Diagnostics({ toys }: { toys: FeVCToy[] }) {
             Turn Hedon on to see live values
           </div>
           <div className="max-w-md text-sm text-theme-muted">
-            While it&rsquo;s on, Hedon listens to VRChat on your OSC port and
-            shows everything that arrives here, so you don&rsquo;t need a
-            separate OSC tool.
+            Shows everything VRChat sends to your OSC port while it&apos;s on.
           </div>
           <Button onClick={toggleIsEnabled} className="flex items-center gap-2">
             <Power className="h-4 w-4" />
@@ -438,9 +436,7 @@ function OscLogTab({ log }: { log: LogRow[] }) {
     return (
       <Section title="OSC messages">
         <p className="text-theme-muted">
-          Nothing yet. Every OSC message Hedon receives shows up here, including
-          ones no toy uses, and values Hedon reads from VRChat&rsquo;s OSCQuery
-          (marked OSCQuery).
+          Nothing yet. Every OSC message Hedon receives shows up here.
         </p>
       </Section>
     );
@@ -496,9 +492,7 @@ function AppLogTab({ log }: { log: LogRow[] }) {
     return (
       <Section title="App log">
         <p className="text-theme-muted">
-          Nothing yet. What Hedon notices shows up here: VRChat sending or not,
-          avatar lookups over OSCQuery, a toy connecting or starting and
-          stopping, and errors.
+          Nothing yet. Connections, toys and errors show up here.
         </p>
       </Section>
     );
