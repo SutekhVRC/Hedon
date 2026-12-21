@@ -9,7 +9,7 @@
  *
  * VRChat only sends a parameter when it changes, so silence alone proves
  * nothing: someone standing still may have nothing to send. Once VRChat has
- * been found for GRACE, the watch looks for signs that it does have
+ * been found for GRACE (AUTOMATIC_GRACE in automatic mode), the watch looks for signs that it does have
  * something to send:
  *
  * - avatar messages on VRChat's default port, while automatic mode holds it
@@ -48,6 +48,12 @@ const CHECK_EVERY: Duration = Duration::from_secs(1);
 /// How long VRChat must have been found before silence is looked into (it
 /// may still be finding Hedon, or loading).
 const GRACE: Duration = Duration::from_secs(15);
+
+/// The same in automatic mode. VRChat asks for OSC apps every 10 seconds
+/// and usually starts sending after two or three answers (20 to 30 s, seen
+/// 2026-12-21), so warning sooner would tell people to turn VRChat's OSC
+/// off and on while it's still connecting, which can leave it stuck.
+const AUTOMATIC_GRACE: Duration = Duration::from_secs(40);
 
 /// How often to look for a sign that VRChat has data to send.
 const SIGN_EVERY: Duration = Duration::from_secs(3);
@@ -113,9 +119,12 @@ impl OscDataWatch {
     }
 
     /// A session started: watches its messages (`received`) until it ends.
+    /// `automatic`: Hedon is in automatic (OSCQuery) mode, so VRChat may
+    /// still be finding it, and silence is looked into later.
     pub async fn run(
         &self,
         received: Received,
+        automatic: bool,
         oscquery: OscQuery,
         catalog: AvatarCatalog,
         diagnostics: Diagnostics,
@@ -133,7 +142,7 @@ impl OscDataWatch {
         self.set(session, FeOscData::Waiting, &app_handle);
 
         let presence = catalog.presence();
-        let mut check = Check::default();
+        let mut check = Check::new(if automatic { AUTOMATIC_GRACE } else { GRACE });
         let mut last_values: Option<Vec<Option<String>>> = None;
         let mut last_sign = Instant::now();
         loop {
@@ -195,8 +204,9 @@ impl OscDataWatch {
 }
 
 /// Decides what a session's OSC data is doing (see the top of this file).
-#[derive(Default)]
 struct Check {
+    /// How long VRChat must have been found before silence is looked into.
+    grace: Duration,
     /// Since when VRChat has been found, while it is.
     found_since: Option<Instant>,
     signs: u8,
@@ -206,13 +216,22 @@ struct Check {
 }
 
 impl Check {
+    fn new(grace: Duration) -> Self {
+        Self {
+            grace,
+            found_since: None,
+            signs: 0,
+            receiving: false,
+        }
+    }
+
     /// Whether to look for signs that VRChat has data to send.
     fn looking(&self, now: Instant) -> bool {
         !self.receiving
             && self.signs < SIGNS_NEEDED
             && self
                 .found_since
-                .is_some_and(|since| now.duration_since(since) >= GRACE)
+                .is_some_and(|since| now.duration_since(since) >= self.grace)
     }
 
     fn step(&mut self, now: Instant, received: bool, found: bool, sign: bool) -> FeOscData {
@@ -220,7 +239,7 @@ impl Check {
             self.found_since.get_or_insert(now);
         } else if self.found_since.is_some() {
             // VRChat went away: start over
-            *self = Self::default();
+            *self = Self::new(self.grace);
             return FeOscData::Waiting;
         }
         self.receiving |= received;
@@ -274,7 +293,7 @@ mod tests {
     /// Found at `start`, past the grace period.
     fn after_grace() -> (Check, Instant) {
         let start = Instant::now();
-        let mut check = Check::default();
+        let mut check = Check::new(GRACE);
         check.step(start, false, true, false);
         (check, start + GRACE)
     }
@@ -304,12 +323,22 @@ mod tests {
     #[test]
     fn signs_before_the_grace_period_dont_count() {
         let start = Instant::now();
-        let mut check = Check::default();
+        let mut check = Check::new(GRACE);
         for s in 0..GRACE.as_secs() {
             let data = check.step(start + Duration::from_secs(s), false, true, true);
             assert_eq!(data, FeOscData::Waiting);
         }
         assert_eq!(check.signs, 0);
+    }
+
+    #[test]
+    fn automatic_mode_waits_longer_before_looking() {
+        let start = Instant::now();
+        let mut check = Check::new(AUTOMATIC_GRACE);
+        check.step(start, false, true, false);
+        // VRChat usually takes 20 to 30 s to start sending in automatic mode
+        assert!(!check.looking(start + Duration::from_secs(30)));
+        assert!(check.looking(start + AUTOMATIC_GRACE));
     }
 
     #[test]
@@ -339,7 +368,7 @@ mod tests {
     #[test]
     fn receiving_works_without_finding_vrchat() {
         let now = Instant::now();
-        let mut check = Check::default();
+        let mut check = Check::new(GRACE);
         assert_eq!(check.step(now, false, false, false), FeOscData::Waiting);
         assert_eq!(check.step(now, true, false, false), FeOscData::Receiving);
         assert_eq!(check.step(now, false, false, false), FeOscData::Receiving);
