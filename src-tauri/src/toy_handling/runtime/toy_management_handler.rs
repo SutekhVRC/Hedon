@@ -48,7 +48,7 @@ use crate::{
         avatar_query::AvatarQuery,
         data_watch::{OscDataWatch, Received},
         oscquery::OscQuery,
-        OSCNetworking,
+        OSCNetworking, OscMode,
     },
     toy_handling::{
         runtime::{
@@ -350,6 +350,7 @@ fn start_osc(
     )
     .with_diagnostics(session.diagnostics.clone());
     let bind = SocketAddr::V4(vc_config.listen_addr());
+    let automatic = vc_config.mode() == OscMode::OscQuery;
     let tme_send = tme_send.clone();
     let avatar_query = session.avatar_query.clone();
     let received = Received::default();
@@ -374,6 +375,7 @@ fn start_osc(
                         .data
                         .run(
                             received,
+                            automatic,
                             watch.oscquery,
                             watch.catalog,
                             diagnostics,
