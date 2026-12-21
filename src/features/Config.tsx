@@ -323,6 +323,7 @@ function oscLight(
   isEnabled: boolean,
   reconnecting: boolean,
   data: FeOscData,
+  automatic: boolean,
 ): { light: StatusLight; text: string } {
   if (reconnecting) return { light: "partial", text: "Reconnecting…" };
   if (!isEnabled || data === "Off")
@@ -334,7 +335,13 @@ function oscLight(
       light: "problem",
       text: "VRChat is running, but nothing is arriving",
     };
-  return { light: "partial", text: "Nothing received yet" };
+  // VRChat usually takes 20 to 30 seconds to find Hedon
+  return {
+    light: "partial",
+    text: automatic
+      ? "Waiting for VRChat, it can take up to 30 seconds"
+      : "Nothing received yet",
+  };
 }
 
 function AddressInput({
@@ -521,7 +528,11 @@ export default function Config({
       toast.info(
         (next === "OscQuery"
           ? "Switched to automatic (OSCQuery)"
-          : "Switched to manual addresses") + (on ? " and reconnected" : ""),
+          : "Switched to manual addresses") +
+          (on ? " and reconnected" : "") +
+          (next === "OscQuery"
+            ? "\nVRChat can take up to 30 seconds to find Hedon"
+            : ""),
       );
     } catch (e) {
       toast.error(`Couldn't switch the connection mode\n${errorText(e)}`);
@@ -615,7 +626,7 @@ export default function Config({
   }
 
   const { start: startTour } = useTour();
-  const osc = oscLight(isEnabled, isReconnecting, oscData);
+  const osc = oscLight(isEnabled, isReconnecting, oscData, mode === "OscQuery");
   const update = UPDATE[updateStatus];
 
   const sections: SettingsSectionDef[] = [
