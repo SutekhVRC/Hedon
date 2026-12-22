@@ -350,11 +350,11 @@ html[data-corners="sharp"] .wordmark-badge {
         calc(0.75rem + 0.5px)
     );
   }
-  /* A section's heading in a sunk body (SettingsSection). While its
-     section scrolls it lies low, out to the body's sides (--sunk-l and
-     --sunk-r, the body's padding) with the body's shadow falling on its
-     ends. Stuck at the top (data-stuck) it comes up into the frame: the
-     frame's colour, casting its own shadow down onto the body */
+  /* A section's heading in a sunk body (SettingsSection). It lies low, out
+     to the body's sides (--sunk-l and --sunk-r, the body's padding) with
+     the body's shadow falling on its ends. Stuck at the top (data-stuck)
+     it looks the same and casts a soft shadow down onto the rows under it,
+     fading in */
   .section-bar {
     /* Not 0: WebKitGTK paints a square sticky heading black after the page
        changes width. 1px still looks square */
@@ -372,18 +372,15 @@ html[data-corners="sharp"] .wordmark-badge {
     );
     box-shadow:
       inset 10px 0 10px -10px rgb(0 0 0 / 0.55),
-      inset -10px 0 10px -10px rgb(0 0 0 / 0.55);
-    transition:
-      background-color 0.15s,
-      background-image 0.15s,
-      box-shadow 0.15s;
+      inset -10px 0 10px -10px rgb(0 0 0 / 0.55),
+      0 10px 10px -10px rgb(0 0 0 / 0);
+    transition: box-shadow 0.28s cubic-bezier(0.2, 0, 0, 1);
   }
   .section-bar[data-stuck] {
-    background-color: rgb(
-      var(--theme-surface) / calc(var(--panel-opacity, 1) + 0.35)
-    );
-    background-image: none;
-    box-shadow: 0 10px 10px -10px rgb(0 0 0 / 0.55);
+    box-shadow:
+      inset 10px 0 10px -10px rgb(0 0 0 / 0.55),
+      inset -10px 0 10px -10px rgb(0 0 0 / 0.55),
+      0 10px 10px -10px rgb(0 0 0 / 0.55);
   }
   @media (prefers-reduced-motion: reduce) {
     .section-bar {
