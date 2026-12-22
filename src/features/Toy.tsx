@@ -31,7 +31,7 @@ import {
   Trash2,
   WifiOff,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { LISTEN, OSC } from "../data/constants";
 import { appExtensions } from "../extensions";
@@ -61,9 +61,12 @@ const CONFIRM_TIMEOUT_MS = 4000;
 export default function Toy({
   toy,
   onRemove,
+  list,
 }: {
   toy: FeVCToy;
   onRemove: (toy: FeVCToy) => Promise<void>;
+  /** The page's list of toys, under the title on the left (ToysPage) */
+  list?: ReactNode;
 }) {
   const [selectedFeatureIndex, setSelectedFeatureIndex] = useState(0);
   const ToyHeaderSlot = appExtensions.ToyHeader;
@@ -151,81 +154,86 @@ export default function Toy({
         {ToyHeaderSlot && <ToyHeaderSlot toy={toy} />}
       </div>
 
-      <div className="flex shrink-0 items-center gap-3 pb-2">
-        <div
-          role="tablist"
-          aria-label="Motors"
-          className="no-scrollbar flex min-w-0 flex-1 select-none gap-1 overflow-x-auto overflow-y-hidden"
-        >
-          {toy.features.map((feature, i) => (
-            <FeatureTab
-              key={toyFeatureKey(toy, feature)}
-              feature={feature}
-              label={featureLabel(toy.features, i)}
-              level={live.motors.get(motorId(toy, feature))}
-              selected={i == clampedIndex}
-              onClick={() => setSelectedFeatureIndex(i)}
-            />
-          ))}
-        </div>
-        {/* On the tabs' line: the selected motor's switch and test, then
-            the toy's settings and more */}
-        <div className="flex shrink-0 items-center pr-4">
-          <KeyBar>
-            {/* The motor's switch, the bar's first part (FeatureForm puts
-                it here) */}
-            <div ref={setSwitchSlot} className="flex empty:hidden" />
-            {selected && (
-              <FeatureTest
-                toy={toy}
-                feature={selected}
-                label={featureLabel(toy.features, clampedIndex)}
-              />
-            )}
-            <IconButton
-              tone="key"
-              size="sm"
-              className="w-8"
-              tip="Toy settings"
-              hint="OSC data, anatomy, update rate"
-              pressed={toySettingsOpen}
-              onClick={() => setToySettingsOpen((o) => !o)}
+      <div className="flex min-h-0 flex-1">
+        {list}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex shrink-0 items-center gap-3 pb-2">
+            <div
+              role="tablist"
+              aria-label="Motors"
+              className="no-scrollbar flex min-w-0 flex-1 select-none gap-1 overflow-x-auto overflow-y-hidden"
             >
-              <ToySettingsIcon className="h-4 w-4" />
-            </IconButton>
-            <MoreMenu key={toy.toy_name} toy={toy} onRemove={onRemove} />
-          </KeyBar>
-        </div>
-      </div>
-
-      {/* Sunk a little below the title and tabs, where a line was */}
-      <div className="page-sunk scrollbar min-h-0 flex-1 overflow-y-auto pr-4 [--sunk-l:0.625rem] [--sunk-r:1rem]">
-        {/* Up a pixel: the scroller's top edge hides the first line */}
-        <div className="-mt-px pl-2.5">
-          {toySettingsOpen && (
-            <SettingsSection
-              id="toy"
-              title="Toy settings"
-              Icon={ToySettingsIcon}
-              body={<ToySettings toy={toy} key={reloads} />}
-            />
-          )}
-          {selected ? (
-            <FeatureForm
-              toy={toy}
-              selectedIndex={clampedIndex}
-              live={live}
-              switchSlot={switchSlot}
-              advancedOpen={advancedOpen}
-              onAdvancedOpenChange={setAdvancedOpen}
-              key={`${toyFeatureKey(toy, selected)} ${reloads}`}
-            />
-          ) : (
-            <div className="py-10 text-center text-theme-muted">
-              This toy has no motors Hedon can drive.
+              {toy.features.map((feature, i) => (
+                <FeatureTab
+                  key={toyFeatureKey(toy, feature)}
+                  feature={feature}
+                  label={featureLabel(toy.features, i)}
+                  level={live.motors.get(motorId(toy, feature))}
+                  selected={i == clampedIndex}
+                  onClick={() => setSelectedFeatureIndex(i)}
+                />
+              ))}
             </div>
-          )}
-          <div className="h-6" />
+            {/* On the tabs' line: the selected motor's switch and test, then
+            the toy's settings and more */}
+            <div className="flex shrink-0 items-center pr-4">
+              <KeyBar>
+                {/* The motor's switch, the bar's first part (FeatureForm puts
+                it here) */}
+                <div ref={setSwitchSlot} className="flex empty:hidden" />
+                {selected && (
+                  <FeatureTest
+                    toy={toy}
+                    feature={selected}
+                    label={featureLabel(toy.features, clampedIndex)}
+                  />
+                )}
+                <IconButton
+                  tone="key"
+                  size="sm"
+                  className="w-8"
+                  tip="Toy settings"
+                  hint="OSC data, anatomy, update rate"
+                  pressed={toySettingsOpen}
+                  onClick={() => setToySettingsOpen((o) => !o)}
+                >
+                  <ToySettingsIcon className="h-4 w-4" />
+                </IconButton>
+                <MoreMenu key={toy.toy_name} toy={toy} onRemove={onRemove} />
+              </KeyBar>
+            </div>
+          </div>
+
+          {/* Sunk a little below the title and tabs, where a line was */}
+          <div className="page-sunk scrollbar min-h-0 flex-1 overflow-y-auto pr-4 [--sunk-l:0.625rem] [--sunk-r:1rem]">
+            {/* Up a pixel: the scroller's top edge hides the first line */}
+            <div className="-mt-px pl-2.5">
+              {toySettingsOpen && (
+                <SettingsSection
+                  id="toy"
+                  title="Toy settings"
+                  Icon={ToySettingsIcon}
+                  body={<ToySettings toy={toy} key={reloads} />}
+                />
+              )}
+              {selected ? (
+                <FeatureForm
+                  toy={toy}
+                  selectedIndex={clampedIndex}
+                  live={live}
+                  switchSlot={switchSlot}
+                  advancedOpen={advancedOpen}
+                  onAdvancedOpenChange={setAdvancedOpen}
+                  key={`${toyFeatureKey(toy, selected)} ${reloads}`}
+                />
+              ) : (
+                <div className="py-10 text-center text-theme-muted">
+                  This toy has no motors Hedon can drive.
+                </div>
+              )}
+              <div className="h-6" />
+            </div>
+          </div>
         </div>
       </div>
     </div>

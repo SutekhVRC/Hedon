@@ -14,7 +14,7 @@ import EmptyState from "./features/EmptyState";
 import Sidebar from "./features/Sidebar";
 import StatusBar from "./features/StatusBar";
 import { TourProvider } from "./features/Tour";
-import Toy from "./features/Toy";
+import ToysPage from "./features/ToysPage";
 import { toyKey, useToys } from "./hooks/useToys";
 import { useUpdate } from "./hooks/useUpdate";
 import { useVersion } from "./hooks/useVersion";
@@ -28,9 +28,10 @@ type Selection =
   | ExtensionSelection
   | null;
 
+/** The Toys section, with a toy open or none */
 type ToySelection = {
   type: "Toy";
-  toyKey: string;
+  toyKey: string | null;
 };
 
 type ConfigSelection = {
@@ -58,9 +59,13 @@ export default function App() {
   const [selection, setSelection] = useState<Selection>(null);
   const { toys, hasOnlineToys, removeOfflineToy } = useToys();
   const toy =
-    selection?.type == "Toy" && selection.toyKey in toys
+    selection?.type == "Toy" &&
+    selection.toyKey != null &&
+    selection.toyKey in toys
       ? toys[selection.toyKey]
       : null;
+  // The toy last open, for opening the Toys section again
+  const [lastToyKey, setLastToyKey] = useState<string | null>(null);
   const toysList = Object.values(toys);
   const frame = useWindowFrame();
   const ownFrame = frame === "hedon";
@@ -91,9 +96,10 @@ export default function App() {
 
   if (
     selection?.type == "Toy" &&
+    selection.toyKey != null &&
     !toysList.some((t) => toyKey(t) == selection.toyKey)
   )
-    setSelection(null); // selection is no longer valid
+    setSelection({ type: "Toy", toyKey: null }); // the toy is gone
 
   const extensionPage =
     selection?.type == "Extension"
@@ -109,8 +115,14 @@ export default function App() {
           setSelection({ type: "Extension", id: selection.id, item })
         }
       />
-    ) : selection?.type == "Toy" && toy != null ? (
-      <Toy toy={toy} onRemove={removeOfflineToy} />
+    ) : selection?.type == "Toy" ? (
+      <ToysPage
+        toys={toysList}
+        toy={toy}
+        hasOnlineToys={hasOnlineToys}
+        onSelect={setToy}
+        onRemove={removeOfflineToy}
+      />
     ) : selection?.type == "Config" && config != null ? (
       <Config
         config={config}
@@ -132,10 +144,25 @@ export default function App() {
 
   function setToy(toy: FeVCToy) {
     const newKey = toyKey(toy);
+    setLastToyKey(newKey);
     if (selection?.type == "Toy" && selection.toyKey == newKey) return;
     setSelection({
       type: "Toy",
       toyKey: newKey,
+    });
+  }
+
+  /** Opens the Toys section: the toy last open, else the first connected */
+  function openToys() {
+    if (selection?.type == "Toy") {
+      setSelection(null);
+      return;
+    }
+    const last = lastToyKey != null && lastToyKey in toys ? lastToyKey : null;
+    const first = toysList.find((t) => t.toy_connected);
+    setSelection({
+      type: "Toy",
+      toyKey: last ?? (first ? toyKey(first) : null),
     });
   }
 
@@ -197,11 +224,9 @@ export default function App() {
           >
             <Sidebar
               toys={toysList}
-              selectedToyKey={
-                selection?.type == "Toy" ? selection.toyKey : null
-              }
+              toysSelected={selection?.type == "Toy"}
+              onOpenToys={openToys}
               configSelected={selection?.type == "Config"}
-              onSelectToy={setToy}
               onToggleConfig={setConfig}
               diagnosticsSelected={selection?.type == "Diagnostics"}
               onToggleDiagnostics={setDiagnostics}

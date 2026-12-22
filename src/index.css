@@ -623,16 +623,17 @@ html[data-corners="sharp"] .wordmark-badge {
  * every row of buttons (KeyBar). Each half lights from inside. Stacked
  * when the sidebar is collapsed.
  */
+/* At the sidebar's foot: power the wide part, stop a square at its end */
 .control-band {
   display: grid;
-  grid-template-columns: 1fr 1px 1fr;
-  padding: 0.625rem 0.75rem 0.25rem;
+  grid-template-columns: minmax(0, 1fr) 1px 3.5rem;
+  padding: 0.375rem 0.75rem 0.75rem;
   flex-shrink: 0;
 }
 .control-band.is-stacked {
   grid-template-columns: 1fr;
   grid-template-rows: auto 1px auto;
-  padding: 0.5rem 0.375rem 0.25rem;
+  padding: 0.375rem 0.375rem 0.625rem;
 }
 .band-gap {
   background: rgb(var(--theme-background) / 0.7);
