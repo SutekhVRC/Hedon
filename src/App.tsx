@@ -219,7 +219,7 @@ export default function App() {
                 the page title, in here */}
             <div
               data-main-column
-              className="isolate flex min-h-0 min-w-0 flex-col"
+              className="main-column isolate flex min-h-0 min-w-0 flex-col"
             >
               {ownFrame && <WindowBar />}
               {/* Close under the window keys in Hedon's own frame */}

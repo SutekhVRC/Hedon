@@ -329,6 +329,27 @@ html[data-corners="sharp"] .wordmark-badge {
       inset -10px 0 10px -10px rgb(0 0 0 / 0.55),
       inset 0 -10px 10px -10px rgb(0 0 0 / 0.55);
   }
+  /* Where the page meets the sidebar and the status bar: round, as the
+     page's sunk body is, not a square corner. The frame's colour fills
+     outside the curve */
+  .main-column {
+    position: relative;
+  }
+  .main-column::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    pointer-events: none;
+    background: radial-gradient(
+      circle at 100% 0,
+      transparent 0.75rem,
+      rgb(var(--theme-background) / var(--panel-opacity, 1))
+        calc(0.75rem + 0.5px)
+    );
+  }
   /* Sticky headings stay nearly solid, so text scrolling under them hides */
   .theme-panel-heading {
     background-color: rgb(
