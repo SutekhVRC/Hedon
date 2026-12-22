@@ -244,7 +244,7 @@ export default function SettingsPage({
             onWheel={endJump}
             onKeyDown={endJump}
             onPointerDown={endJump}
-            className="page-sunk scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto pl-5 pr-4"
+            className="page-sunk scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto pl-5 pr-4 [--sunk-l:1.25rem] [--sunk-r:1rem]"
           >
             {/* Up a pixel: the scroller's top edge hides the line above the
                 first section shown, whichever that is while searching */}
@@ -276,6 +276,7 @@ export function SettingsSection({
 }: SettingsSectionDef) {
   const q = useContext(SearchContext);
   const titleMatch = q !== "" && matches(title, q);
+  const stuck = useStuck();
   return (
     <section
       data-section={id}
@@ -288,7 +289,13 @@ export function SettingsSection({
       // scroll under it
       className="settings-section relative mt-7 scroll-mt-1 pb-1 pl-3.5 before:absolute before:bottom-1 before:left-0 before:top-[3.4rem] before:w-[3px] before:rounded-full before:bg-theme-border/70 first:mt-1.5"
     >
-      <h2 className="theme-panel-heading sticky top-0 z-[5] -ml-3.5 mb-1.5 flex items-center gap-2.5 rounded-l-[3px] rounded-r-[9px] bg-[linear-gradient(rgb(var(--theme-raised)/0.75),rgb(var(--theme-raised)/0.75))] py-2 pl-3.5 pr-3 text-base font-semibold text-theme-text">
+      {/* Where the section starts: once it's above the top, the heading
+          is stuck there */}
+      <span ref={stuck.mark} aria-hidden className="absolute inset-x-0 top-0" />
+      <h2
+        data-stuck={stuck.on ? "" : undefined}
+        className="section-bar sticky top-0 z-[5] mb-1.5 flex items-center gap-2.5 py-2 text-base font-semibold text-theme-text"
+      >
         <span className="grid h-6 w-6 place-items-center rounded-md bg-theme-primary/15 text-theme-primary">
           <Icon className="h-3.5 w-3.5" />
         </span>
@@ -302,6 +309,31 @@ export function SettingsSection({
       </SectionMatchContext.Provider>
     </section>
   );
+}
+
+/**
+ * Whether a section's heading is stuck at the top of its scroller: true once
+ * the mark at the section's start has gone above it
+ */
+function useStuck() {
+  const mark = useRef<HTMLSpanElement>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = mark.current;
+    const root = el?.closest<HTMLElement>(".page-sunk");
+    if (!el || !root) return;
+    const watch = new IntersectionObserver(
+      ([entry]) =>
+        setOn(
+          !entry.isIntersecting &&
+            entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0),
+        ),
+      { root },
+    );
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return { mark, on };
 }
 
 /** A setting's explanation: text, and maybe a part of the guide */
