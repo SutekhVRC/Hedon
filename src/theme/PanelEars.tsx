@@ -17,8 +17,6 @@ import { useTheme } from "./ThemeProvider";
 type EarShape = {
   /** Filled ear: base at y = 18, continuing to y = 22 to cover the border */
   body: string;
-  /** Outer edge, running slightly past the base into the panel border */
-  outline: string;
   /** Inner ear edge (closed with Z for the fill) */
   inner: string;
   /** Optional darker tip */
@@ -36,8 +34,6 @@ const shapes: Record<"kitten" | "fox" | "horns" | "thorns", EarShape> = {
   // Soft, curved sides
   kitten: {
     body: "M1 18 C4 10 9 3.5 12 1.2 Q13 0.5 14 1.2 C17 3.5 22 10 25 18 L25 22 L1 22 Z",
-    outline:
-      "M0.6 19.2 L1 18 C4 10 9 3.5 12 1.2 Q13 0.5 14 1.2 C17 3.5 22 10 25 18 L25.4 19.2",
     inner: "M6.5 18 C8.5 11.5 10.8 6.5 13 4.4 C15.2 6.5 17.5 11.5 19.5 18",
     innerFill: "rgb(var(--theme-primary) / 0.3)",
     innerStroke: "rgb(var(--theme-primary) / 0.55)",
@@ -45,7 +41,6 @@ const shapes: Record<"kitten" | "fox" | "horns" | "thorns", EarShape> = {
   // Straight sides, sharp tip, darker tip
   fox: {
     body: "M1 18 L12.2 1.4 Q13 0.4 13.8 1.4 L25 18 L25 22 L1 22 Z",
-    outline: "M0.2 19.2 L1 18 L12.2 1.4 Q13 0.4 13.8 1.4 L25 18 L25.8 19.2",
     inner: "M6.5 18 L12.4 5.2 Q13 4.2 13.6 5.2 L19.5 18",
     tip: "M10.44 4 L12.2 1.4 Q13 0.4 13.8 1.4 L15.56 4 Z",
     innerFill: "rgb(var(--theme-secondary) / 0.28)",
@@ -55,7 +50,6 @@ const shapes: Record<"kitten" | "fox" | "horns" | "thorns", EarShape> = {
   // tinted band along the inside curve
   horns: {
     body: "M8 18 C8 12 7 7 4.5 1.2 C10.5 4.5 16.5 10 18 18 L18 22 L8 22 Z",
-    outline: "M8 19.4 L8 18 C8 12 7 7 4.5 1.2 C10.5 4.5 16.5 10 18 18 L18 19.4",
     inner: "M11 18 C10.8 13 9.6 9 7 4.8 C10.8 7.6 13.7 12 15 18",
     tip: "M4.5 1.2 C6.3 2.2 7.8 3.2 9 4.3 L6.3 5.6 C5.8 4.1 5.2 2.6 4.5 1.2 Z",
     tipFill: "rgb(var(--theme-primary))",
@@ -67,8 +61,6 @@ const shapes: Record<"kitten" | "fox" | "horns" | "thorns", EarShape> = {
   // off its inside, and a glowing edge down the blade
   thorns: {
     body: "M9 18 C9.5 11 7.5 5.5 2.5 0.6 C8.5 3.6 12.6 8.4 14.2 13 C15.2 9.6 17.4 7 21 5.4 C18.2 8.4 17 12.6 16.6 18 L16.6 22 L9 22 Z",
-    outline:
-      "M9 19.4 L9 18 C9.5 11 7.5 5.5 2.5 0.6 C8.5 3.6 12.6 8.4 14.2 13 C15.2 9.6 17.4 7 21 5.4 C18.2 8.4 17 12.6 16.6 18 L16.6 19.4",
     inner: "M11.6 18 C11.6 12.6 9.8 8 6.2 3.8 C10 7.6 12.4 12 13.2 18",
     tip: "M2.5 0.6 C4.6 1.7 6.4 2.9 8 4.3 L6.6 5.4 C5.4 3.7 4.1 2.1 2.5 0.6 Z",
     tipFill: "rgb(var(--theme-primary))",
@@ -119,13 +111,6 @@ function Ear({ shape, side }: { shape: EarShape; side: "left" | "right" }) {
             style={{ fill: shape.tipFill ?? "rgb(var(--theme-border))" }}
           />
         )}
-        <path
-          d={shape.outline}
-          fill="none"
-          strokeWidth={1}
-          strokeLinejoin="round"
-          style={{ stroke: "rgb(var(--theme-border) / 0.7)" }}
-        />
       </g>
     </svg>
   );

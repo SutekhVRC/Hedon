@@ -21,6 +21,7 @@ import {
 } from "@/extensions";
 import { toyKey } from "@/hooks/useToys";
 import { cn } from "@/lib/utils";
+import { useWindowFrame } from "@/lib/windowFrame";
 import { mix } from "@/theme/color";
 import { useTheme } from "@/theme/ThemeProvider";
 import type { FeVCToy } from "@bindings/FeVCToy";
@@ -82,11 +83,16 @@ export default function Sidebar({
     ...toys.filter((t) => !t.toy_connected),
   ];
   const tipSide = collapsed ? "right" : undefined;
+  // Round at the top only inside the system's frame, as the panel is
+  const ownFrame = useWindowFrame() === "hedon";
 
   return (
     <nav
       aria-label="Hedon"
-      className="theme-panel-layer flex min-h-0 min-w-0 flex-col rounded-tl-[9px]"
+      className={cn(
+        "theme-panel-layer flex min-h-0 min-w-0 flex-col",
+        !ownFrame && "rounded-tl-[9px]",
+      )}
     >
       {collapsed ? (
         // The app icon's mark doubles as the expand button
