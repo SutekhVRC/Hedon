@@ -95,110 +95,120 @@ export default function Diagnostics({ toys }: { toys: FeVCToy[] }) {
   return (
     <div className="flex h-full w-full flex-col">
       <PageHeader
-        className="mb-3"
+        noLine
         icon={<DiagnosticsIcon className="h-5 w-5" />}
         title="Diagnostics"
       />
 
-      {!isEnabled ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-          <DiagnosticsIcon className="h-8 w-8 text-theme-muted" />
-          <div className="text-theme-text">
-            Turn Hedon on to see live values
-          </div>
-          <div className="max-w-md text-sm text-theme-muted">
-            Shows everything VRChat sends to your OSC port while it&apos;s on.
-          </div>
-          <Button onClick={toggleIsEnabled} className="flex items-center gap-2">
-            <Power className="h-4 w-4" />
-            Turn on
-          </Button>
-        </div>
-      ) : (
-        <>
-          <div className="flex shrink-0 flex-wrap items-center gap-2 px-2 pb-2">
-            <Segments
-              label="Show"
-              value={tab}
-              onChange={setTab}
-              options={[
-                { value: "params", label: "Avatar parameters", Icon: Activity },
-                { value: "toys", label: "Toy debug", Icon: Bug },
-                { value: "osc", label: "OSC messages", Icon: Radio },
-                { value: "app", label: "App log", Icon: ScrollText },
-              ]}
-            />
-            <input
-              type="search"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              placeholder="Filter, e.g. OGB/ or Boop"
-              aria-label="Filter"
-              className="theme-input min-w-[8rem] flex-1 text-sm"
-            />
-            <KeyBar>
-              <IconButton
-                tone="key"
-                tip={paused ? "Resume live updates" : "Pause live updates"}
-                onClick={() => setPaused((p) => !p)}
-                pressed={paused}
-              >
-                {paused ? (
-                  <Play className="h-4 w-4" />
-                ) : (
-                  <Pause className="h-4 w-4" />
-                )}
-              </IconButton>
-              <IconButton
-                tone="key"
-                tip="Clear (values come back when they next change)"
-                onClick={clear}
-              >
-                <Eraser className="h-4 w-4" />
-              </IconButton>
-              <IconButton
-                tone="key"
-                tip="Copy what's shown, e.g. for a bug report"
-                onClick={copy}
-              >
-                <ClipboardCopy className="h-4 w-4" />
-              </IconButton>
-            </KeyBar>
-          </div>
-
-          <div className="scrollbar min-h-0 w-full flex-1 overflow-y-auto">
-            <div className="flex flex-col gap-4 px-2 pb-4 pt-1">
-              {tab === "params" ? (
-                <ValuesTab
-                  values={paramValues}
-                  toys={[]}
-                  toyNames={toys}
-                  matches={matches}
-                  empty={{
-                    title: "Avatar parameters",
-                    text: "Nothing yet. Values show up here as VRChat sends them: move, or change a parameter on your avatar.",
-                  }}
-                />
-              ) : tab === "toys" ? (
-                <ValuesTab
-                  values={toyValues}
-                  toys={view.toys}
-                  toyNames={toys}
-                  matches={matches}
-                  empty={{
-                    title: "Toy debug",
-                    text: "Nothing yet. Once a toy is connected, each motor shows here: what its settings make of each input, and the level last sent to it.",
-                  }}
-                />
-              ) : tab === "osc" ? (
-                <OscLogTab log={oscLog} />
-              ) : (
-                <AppLogTab log={appLog} />
-              )}
+      {/* Sunk a little below the title, where a line was */}
+      <div className="page-sunk flex min-h-0 flex-1 flex-col px-2 pt-3">
+        {!isEnabled ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+            <DiagnosticsIcon className="h-8 w-8 text-theme-muted" />
+            <div className="text-theme-text">
+              Turn Hedon on to see live values
             </div>
+            <div className="max-w-md text-sm text-theme-muted">
+              Shows everything VRChat sends to your OSC port while it&apos;s on.
+            </div>
+            <Button
+              onClick={toggleIsEnabled}
+              className="flex items-center gap-2"
+            >
+              <Power className="h-4 w-4" />
+              Turn on
+            </Button>
           </div>
-        </>
-      )}
+        ) : (
+          <>
+            <div className="flex shrink-0 flex-wrap items-center gap-2 px-2 pb-2">
+              <Segments
+                label="Show"
+                value={tab}
+                onChange={setTab}
+                options={[
+                  {
+                    value: "params",
+                    label: "Avatar parameters",
+                    Icon: Activity,
+                  },
+                  { value: "toys", label: "Toy debug", Icon: Bug },
+                  { value: "osc", label: "OSC messages", Icon: Radio },
+                  { value: "app", label: "App log", Icon: ScrollText },
+                ]}
+              />
+              <input
+                type="search"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder="Filter, e.g. OGB/ or Boop"
+                aria-label="Filter"
+                className="theme-input min-w-[8rem] flex-1 text-sm"
+              />
+              <KeyBar>
+                <IconButton
+                  tone="key"
+                  tip={paused ? "Resume live updates" : "Pause live updates"}
+                  onClick={() => setPaused((p) => !p)}
+                  pressed={paused}
+                >
+                  {paused ? (
+                    <Play className="h-4 w-4" />
+                  ) : (
+                    <Pause className="h-4 w-4" />
+                  )}
+                </IconButton>
+                <IconButton
+                  tone="key"
+                  tip="Clear (values come back when they next change)"
+                  onClick={clear}
+                >
+                  <Eraser className="h-4 w-4" />
+                </IconButton>
+                <IconButton
+                  tone="key"
+                  tip="Copy what's shown, e.g. for a bug report"
+                  onClick={copy}
+                >
+                  <ClipboardCopy className="h-4 w-4" />
+                </IconButton>
+              </KeyBar>
+            </div>
+
+            <div className="scrollbar min-h-0 w-full flex-1 overflow-y-auto">
+              <div className="flex flex-col gap-4 px-2 pb-4 pt-1">
+                {tab === "params" ? (
+                  <ValuesTab
+                    values={paramValues}
+                    toys={[]}
+                    toyNames={toys}
+                    matches={matches}
+                    empty={{
+                      title: "Avatar parameters",
+                      text: "Nothing yet. Values show up here as VRChat sends them: move, or change a parameter on your avatar.",
+                    }}
+                  />
+                ) : tab === "toys" ? (
+                  <ValuesTab
+                    values={toyValues}
+                    toys={view.toys}
+                    toyNames={toys}
+                    matches={matches}
+                    empty={{
+                      title: "Toy debug",
+                      text: "Nothing yet. Once a toy is connected, each motor shows here: what its settings make of each input, and the level last sent to it.",
+                    }}
+                  />
+                ) : tab === "osc" ? (
+                  <OscLogTab log={oscLog} />
+                ) : (
+                  <AppLogTab log={appLog} />
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

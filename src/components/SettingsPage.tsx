@@ -183,7 +183,7 @@ export default function SettingsPage({
   return (
     <SearchContext.Provider value={q}>
       <div className="flex h-full w-full min-w-0 flex-col text-left text-sm">
-        <div className="page-title-line flex shrink-0 items-center gap-3 pb-3">
+        <div className="flex shrink-0 items-center gap-3 pb-3">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-theme-primary/15 text-theme-primary">
             <Icon className="h-5 w-5" />
           </div>
@@ -244,7 +244,7 @@ export default function SettingsPage({
             onWheel={endJump}
             onKeyDown={endJump}
             onPointerDown={endJump}
-            className="scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto pl-5 pr-4"
+            className="page-sunk scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto pl-5 pr-4"
           >
             {/* Up a pixel: the scroller's top edge hides the line above the
                 first section shown, whichever that is while searching */}

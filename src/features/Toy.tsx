@@ -151,7 +151,7 @@ export default function Toy({
         {ToyHeaderSlot && <ToyHeaderSlot toy={toy} />}
       </div>
 
-      <div className="flex shrink-0 items-center gap-3 border-b border-theme-border/60">
+      <div className="flex shrink-0 items-center gap-3 pb-2">
         <div
           role="tablist"
           aria-label="Motors"
@@ -198,9 +198,10 @@ export default function Toy({
         </div>
       </div>
 
-      <div className="scrollbar min-h-0 flex-1 overflow-y-auto pr-4">
+      {/* Sunk a little below the title and tabs, where a line was */}
+      <div className="page-sunk scrollbar min-h-0 flex-1 overflow-y-auto pr-4">
         {/* Up a pixel: the scroller's top edge hides the first line */}
-        <div className="-mt-px pl-2.5">
+        <div className="-mt-px pl-2.5 pt-3">
           {toySettingsOpen && (
             <SettingsSection
               id="toy"

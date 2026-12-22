@@ -32,6 +32,7 @@ import type {
 } from "@/extensions/types";
 import { useSaveStatus } from "@/lib/saveStatus";
 import { cn } from "@/lib/utils";
+import { useWindowFrame } from "@/lib/windowFrame";
 import type { FeVCToy } from "@bindings/FeVCToy";
 import { useState } from "react";
 import DiscordLogo from "../assets/discord-mark-white.svg";
@@ -74,10 +75,16 @@ export default function StatusBar({
   const vrchat = useVrchatItem(nav);
   const toysItem = useToysItem(toys);
   const about = useAboutItem(version, appName, canUpdate, nav);
+  // Round at the foot only inside the system's frame, as the panel is (with
+  // Hedon's own, the panel is the window, square)
+  const ownFrame = useWindowFrame() === "hedon";
   return (
     <footer
       aria-label="Status"
-      className="theme-panel-layer flex h-9 shrink-0 items-center gap-1 rounded-b-[9px] px-2"
+      className={cn(
+        "theme-panel-layer flex h-9 shrink-0 items-center gap-1 px-2",
+        !ownFrame && "rounded-b-[9px]",
+      )}
     >
       {/* How it's going, one stop on the first-start tour */}
       <div data-tour="status" className="flex items-center gap-1 rounded-md">
