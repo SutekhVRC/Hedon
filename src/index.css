@@ -158,7 +158,7 @@ html[data-corners="sharp"] .scrollbar::-webkit-scrollbar-thumb,
 }
 /* ...but not sticky headings: square, WebKitGTK paints them black after the
    page changes width (collapsing the sidebar). 1px still looks square */
-html[data-corners="sharp"] .theme-panel-heading {
+html[data-corners="sharp"] .section-bar {
   border-radius: 1px !important;
 }
 /* ...nor the wordmark's badge, part of the logo */
@@ -350,11 +350,45 @@ html[data-corners="sharp"] .wordmark-badge {
         calc(0.75rem + 0.5px)
     );
   }
-  /* Sticky headings stay nearly solid, so text scrolling under them hides */
-  .theme-panel-heading {
+  /* A section's heading in a sunk body (SettingsSection). While its
+     section scrolls it lies low, out to the body's sides (--sunk-l and
+     --sunk-r, the body's padding) with the body's shadow falling on its
+     ends. Stuck at the top (data-stuck) it comes up into the frame: the
+     frame's colour, casting its own shadow down onto the body */
+  .section-bar {
+    /* Not 0: WebKitGTK paints a square sticky heading black after the page
+       changes width. 1px still looks square */
+    border-radius: 1px;
+    margin-left: calc(-0.875rem - var(--sunk-l, 0px));
+    margin-right: calc(-1 * var(--sunk-r, 0px));
+    padding-left: calc(0.875rem + var(--sunk-l, 0px));
+    padding-right: calc(0.75rem + var(--sunk-r, 0px));
     background-color: rgb(
       var(--theme-background) / calc(var(--panel-opacity, 1) + 0.35)
     );
+    background-image: linear-gradient(
+      rgb(var(--theme-raised) / 0.75),
+      rgb(var(--theme-raised) / 0.75)
+    );
+    box-shadow:
+      inset 10px 0 10px -10px rgb(0 0 0 / 0.55),
+      inset -10px 0 10px -10px rgb(0 0 0 / 0.55);
+    transition:
+      background-color 0.15s,
+      background-image 0.15s,
+      box-shadow 0.15s;
+  }
+  .section-bar[data-stuck] {
+    background-color: rgb(
+      var(--theme-surface) / calc(var(--panel-opacity, 1) + 0.35)
+    );
+    background-image: none;
+    box-shadow: 0 10px 10px -10px rgb(0 0 0 / 0.55);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .section-bar {
+      transition: none;
+    }
   }
   /* See-through panels blur what's behind them, so text stays readable */
   html[data-glass] .theme-panel {
