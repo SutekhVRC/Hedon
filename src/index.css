@@ -318,16 +318,12 @@ html[data-corners="sharp"] .wordmark-badge {
     height: 1px;
     background: rgb(var(--theme-border) / 0.6);
   }
-  /* A page's body, sunk a little below its title (and its list, if it has
-     one): a soft shadow on every side in place of lines, round at the
+  /* A page's body, set a little below its title (and its list, if it has
+     one): a shade darker than the frame, in place of lines, round at the
      corners */
   .page-sunk {
-    border-radius: 0.75rem;
-    box-shadow:
-      inset 0 10px 10px -10px rgb(0 0 0 / 0.55),
-      inset 10px 0 10px -10px rgb(0 0 0 / 0.55),
-      inset -10px 0 10px -10px rgb(0 0 0 / 0.55),
-      inset 0 -10px 10px -10px rgb(0 0 0 / 0.55);
+    border-radius: 0.5rem;
+    background-color: rgb(var(--theme-background) / 0.35);
   }
   /* Where the page meets the sidebar and the status bar: round, as the
      page's sunk body is, not a square corner. The frame's colour fills
@@ -340,19 +336,19 @@ html[data-corners="sharp"] .wordmark-badge {
     position: absolute;
     left: 0;
     bottom: 0;
-    width: 0.75rem;
-    height: 0.75rem;
+    width: 0.5rem;
+    height: 0.5rem;
     pointer-events: none;
     background: radial-gradient(
       circle at 100% 0,
-      transparent 0.75rem,
+      transparent 0.5rem,
       rgb(var(--theme-background) / var(--panel-opacity, 1))
-        calc(0.75rem + 0.5px)
+        calc(0.5rem + 0.5px)
     );
   }
   /* A section's heading in a sunk body (SettingsSection). It lies low, out
-     to the body's sides (--sunk-l and --sunk-r, the body's padding) with
-     the body's shadow falling on its ends. Stuck at the top (data-stuck)
+     to the body's sides (--sunk-l and --sunk-r, the body's padding).
+     Stuck at the top (data-stuck)
      it looks the same and casts a soft shadow down onto the rows under it,
      fading in */
   .section-bar {
@@ -370,17 +366,11 @@ html[data-corners="sharp"] .wordmark-badge {
       rgb(var(--theme-raised) / 0.75),
       rgb(var(--theme-raised) / 0.75)
     );
-    box-shadow:
-      inset 10px 0 10px -10px rgb(0 0 0 / 0.55),
-      inset -10px 0 10px -10px rgb(0 0 0 / 0.55),
-      0 10px 10px -10px rgb(0 0 0 / 0);
+    box-shadow: 0 10px 10px -10px rgb(0 0 0 / 0);
     transition: box-shadow 0.28s cubic-bezier(0.2, 0, 0, 1);
   }
   .section-bar[data-stuck] {
-    box-shadow:
-      inset 10px 0 10px -10px rgb(0 0 0 / 0.55),
-      inset -10px 0 10px -10px rgb(0 0 0 / 0.55),
-      0 10px 10px -10px rgb(0 0 0 / 0.55);
+    box-shadow: 0 10px 10px -10px rgb(0 0 0 / 0.55);
   }
   @media (prefers-reduced-motion: reduce) {
     .section-bar {
