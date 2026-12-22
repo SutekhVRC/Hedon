@@ -201,7 +201,7 @@ export default function Toy({
       {/* Sunk a little below the title and tabs, where a line was */}
       <div className="page-sunk scrollbar min-h-0 flex-1 overflow-y-auto pr-4 [--sunk-l:0.625rem] [--sunk-r:1rem]">
         {/* Up a pixel: the scroller's top edge hides the first line */}
-        <div className="-mt-px pl-2.5 pt-3">
+        <div className="-mt-px pl-2.5">
           {toySettingsOpen && (
             <SettingsSection
               id="toy"

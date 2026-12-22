@@ -287,7 +287,7 @@ export function SettingsSection({
       // heading, so the two stay apart), room above it, and a heading in
       // the raised keys' colour that stays at the top while its rows
       // scroll under it
-      className="settings-section relative mt-7 scroll-mt-1 pb-1 pl-3.5 before:absolute before:bottom-1 before:left-0 before:top-[3.4rem] before:w-[3px] before:rounded-full before:bg-theme-border/70 first:mt-1.5"
+      className="settings-section relative mt-7 scroll-mt-1 pb-1 pl-3.5 before:absolute before:bottom-1 before:left-0 before:top-[3.4rem] before:w-[3px] before:rounded-full before:bg-theme-border/70 first:mt-0"
     >
       {/* Where the section starts: once it's above the top, the heading
           is stuck there */}
@@ -328,7 +328,9 @@ function useStuck() {
           !entry.isIntersecting &&
             entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0),
         ),
-      { root },
+      // A couple of pixels' slack at the top: resting there (the body
+      // starts a pixel up) isn't stuck yet
+      { root, rootMargin: "2px 0px 0px 0px" },
     );
     watch.observe(el);
     return () => watch.disconnect();
