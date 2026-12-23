@@ -69,7 +69,6 @@ function ToyList({
   const connected = toys.filter((t) => t.toy_connected);
   const saved = toys.filter((t) => !t.toy_connected);
   const row = (t: FeVCToy) => {
-    const motors = t.features.length;
     return (
       <SideListItem
         key={toyKey(t)}
@@ -78,11 +77,6 @@ function ToyList({
         dim={!t.toy_connected}
         icon={<StatusIcon {...toyPowerStatus(t.toy_power)} />}
         label={t.toy_name}
-        sub={
-          t.toy_connected
-            ? `${motors} ${motors === 1 ? "motor" : "motors"}`
-            : "Not connected"
-        }
       />
     );
   };
@@ -99,21 +93,24 @@ function ToyList({
   );
 }
 
-/** Seconds left in a scan of `seconds` (null: not scanning, or no limit) */
-function useScanLeft(isScanning: boolean, seconds: number) {
+/**
+ * Seconds left in a scan of `seconds` begun at `startedAt` (null: not
+ * scanning, or no limit)
+ */
+function useScanLeft(startedAt: number | null, seconds: number) {
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
-    if (!isScanning || seconds <= 0) {
+    if (startedAt == null || seconds <= 0) {
       setLeft(null);
       return;
     }
-    const end = Date.now() + seconds * 1000;
+    const end = startedAt + seconds * 1000;
     const tick = () =>
       setLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
     tick();
     const timer = window.setInterval(tick, 500);
     return () => window.clearInterval(timer);
-  }, [isScanning, seconds]);
+  }, [startedAt, seconds]);
   return left;
 }
 
@@ -124,9 +121,13 @@ function useScanLeft(isScanning: boolean, seconds: number) {
  * clicking again stops.
  */
 function FindToys() {
-  const { isScanning, toggleScan, config } = useCoreEventContext();
+  const { isScanning, scanStartedAt, toggleScan, config } =
+    useCoreEventContext();
   const seconds = config?.scan_length ?? 30;
-  const left = useScanLeft(isScanning, seconds);
+  const left = useScanLeft(scanStartedAt, seconds);
+  // How far into the scan, so the line carries on where it was after
+  // coming back to the page
+  const elapsed = scanStartedAt == null ? 0 : Date.now() - scanStartedAt;
   const text = useTheme().theme.text;
   return (
     <button
@@ -152,14 +153,22 @@ function FindToys() {
         </span>
       )}
       {isScanning && (
-        // Mounted for each scan, so it restarts
+        // Mounted for each scan; back on the page, it starts as far in as
+        // the scan is
         <span className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden">
           <span
             className={cn(
               "block h-full rounded-full bg-theme-primary",
               seconds > 0 ? "animate-scan-progress" : "w-full animate-pulse",
             )}
-            style={seconds > 0 ? { animationDuration: `${seconds}s` } : {}}
+            style={
+              seconds > 0
+                ? {
+                    animationDuration: `${seconds}s`,
+                    animationDelay: `-${elapsed}ms`,
+                  }
+                : {}
+            }
           />
         </span>
       )}
