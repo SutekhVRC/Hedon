@@ -143,6 +143,8 @@ export type FeatureFormSlots = {
 /** What a slot on a toy's page is given */
 export type ToySlotProps = {
   toy: FeVCToy;
+  /** Opens the toy's settings (Toy settings, at the top of its page) */
+  openSettings: () => void;
 };
 
 /**
@@ -219,10 +221,12 @@ export type AppExtensions = {
   About?: ComponentType;
   featureForm?: FeatureFormSlots;
   /**
-   * In a toy page's header, before Toy settings: something small, e.g.
-   * where the toy's settings are kept
+   * A part of a toy page's key bar (top right), before Toy settings: a
+   * key, h-7 on bg-theme-raised, e.g. where the toy's settings are kept
    */
   ToyHeader?: ComponentType<ToySlotProps>;
+  /** More rows at the end of a toy page's Toy settings */
+  ToySettingsRows?: ComponentType<ToySlotProps>;
   /** More stops on the first-start tour, before its last one */
   tourSteps?: TourStep[];
 };

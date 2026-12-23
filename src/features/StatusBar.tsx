@@ -30,6 +30,7 @@ import type {
   StatusBarNav,
   StatusLight,
 } from "@/extensions/types";
+import ControlBand from "@/features/ControlBand";
 import { useSaveStatus } from "@/lib/saveStatus";
 import { cn } from "@/lib/utils";
 import { useWindowFrame } from "@/lib/windowFrame";
@@ -49,10 +50,10 @@ import { TOOLTIP } from "../data/constants";
  * means; click it for a panel with the details and a link to its
  * settings. Pages show what you set; this shows how it's going.
  *
- * Saved first (a tick that draws itself on each save), then VRChat, toys,
- * anything an app built on Hedon adds (AppExtensions.statusItems);
- * on the right the community links (VRChat group, Discord, GitHub) and
- * About.
+ * Power and stop at the left, under the sidebar. On the right: saved (a
+ * tick that draws itself on each save), VRChat, toys, anything an app
+ * built on Hedon adds (AppExtensions.statusItems), then the community
+ * links (VRChat group, Discord, GitHub) and About.
  */
 
 type Props = {
@@ -82,34 +83,41 @@ export default function StatusBar({
     <footer
       aria-label="Status"
       className={cn(
-        "theme-panel-layer flex h-9 shrink-0 items-center gap-1 px-2",
+        "theme-panel-layer flex h-10 shrink-0 items-center gap-1.5 px-2",
         !ownFrame && "rounded-b-[9px]",
       )}
     >
+      {/* Power and stop, as wide as the open sidebar */}
+      <div className="-ml-2 h-full w-60 shrink-0">
+        <ControlBand />
+      </div>
+      <span className="ml-auto" />
       {/* How it's going, one stop on the first-start tour */}
-      <div data-tour="status" className="flex items-center gap-1 rounded-md">
+      <div data-tour="status" className="flex items-center gap-1.5 rounded-md">
         <SavedIcon />
-        <span className="w-2" />
         <StatusIcon item={vrchat} />
         <StatusIcon item={toysItem} />
         {extensionItems.map((item) => (
           <ExtensionStatus key={item.id} useItem={item.useItem} nav={nav} />
         ))}
       </div>
-      <span className="ml-auto" />
+      <span aria-hidden="true" className="h-4 w-px bg-theme-border/60" />
       {/* The community: the VRChat group, Discord, GitHub */}
       <ExternalLogo
         src={VrchatLogo}
         tooltip={TOOLTIP.VrChatGroup}
-        className="h-4"
+        className="h-[18px]"
       />
       <ExternalLogo
         src={DiscordLogo}
         tooltip={TOOLTIP.Discord}
-        className="h-3.5"
+        className="h-4"
       />
-      <ExternalLogo src={GithubLogo} tooltip={TOOLTIP.Github} className="h-4" />
-      <span className="w-2" />
+      <ExternalLogo
+        src={GithubLogo}
+        tooltip={TOOLTIP.Github}
+        className="h-[18px]"
+      />
       <StatusIcon item={about} />
     </footer>
   );
@@ -138,13 +146,13 @@ function StatusIcon({ item }: { item: StatusBarItemState }) {
           aria-label={`${item.title}: ${item.tip}`}
           {...(open ? {} : tipAttrs(item.tip, { title: item.title }))}
           className={cn(
-            "relative flex h-7 min-w-7 items-center justify-center gap-1 rounded-md transition-colors hover:bg-theme-raised",
+            "relative flex h-8 min-w-8 items-center justify-center gap-1 rounded-md transition-colors hover:bg-theme-raised",
             item.mark != null && "px-1.5",
             open && "bg-theme-raised",
           )}
         >
           <LitIcon light={item.light} plain={item.mark != null} quiet>
-            <Icon className="h-4 w-4" />
+            <Icon className="h-[18px] w-[18px]" />
           </LitIcon>
           {item.mark}
           {item.count != null && (
@@ -156,7 +164,7 @@ function StatusIcon({ item }: { item: StatusBarItemState }) {
       </PopoverTrigger>
       <PopoverContent
         side="top"
-        align="start"
+        align="end"
         sideOffset={8}
         className="w-64 overflow-hidden rounded-xl bg-theme-raised p-0 text-xs text-theme-text shadow-theme-tooltip"
       >
@@ -218,7 +226,7 @@ function SavedIcon() {
       aria-label={tip}
       {...tipAttrs(tip, { title: failed ? "Not saved" : "Saved" })}
       className={cn(
-        "grid h-7 w-7 place-items-center rounded-md",
+        "grid h-8 w-8 place-items-center rounded-md",
         failed ? "text-theme-danger" : "text-theme-success",
       )}
     >
@@ -227,7 +235,7 @@ function SavedIcon() {
         key={save.count}
         viewBox="0 0 24 24"
         className={cn(
-          "h-4 w-4",
+          "h-[18px] w-[18px]",
           save.state === "saved" && "status-saved",
           save.state === "idle" && "opacity-40",
         )}

@@ -45,9 +45,9 @@ const STOPS: TourStep[] = [
   },
   {
     id: "find-toys",
-    target: "find-toys",
+    target: "toys",
     title: "Find your toys",
-    text: "Searches for toys over Bluetooth or Intiface. Found toys are listed above it, and clicking one opens its settings.",
+    text: "Your toys are here, with Look for toys under their list to search over Bluetooth or Intiface. Click a toy for its settings.",
   },
   {
     id: "stop",

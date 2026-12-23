@@ -31,6 +31,9 @@ function sleep(ms: number) {
 
 type CoreEventContextProps = {
   isScanning: boolean;
+  /** When the scan under way began (Date.now()), null while not scanning:
+   * kept here so a countdown carries on across pages */
+  scanStartedAt: number | null;
   isEnabled: boolean;
   toggleIsEnabled: () => Promise<void>;
   /** The connection settings are being changed (changeConnection) */
@@ -64,6 +67,7 @@ type CoreEventContextProps = {
 
 const CoreEventContext = createContext<CoreEventContextProps>({
   isScanning: false,
+  scanStartedAt: null,
   isEnabled: false,
   toggleIsEnabled: () => new Promise(() => null),
   isReconnecting: false,
@@ -92,6 +96,10 @@ export function useCoreEventContext() {
 export function CoreEventProvider({ children }: { children: React.ReactNode }) {
   const [isEnabled, setIsEnabled] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
+  const [scanStartedAt, setScanStartedAt] = useState<number | null>(null);
+  useEffect(() => {
+    setScanStartedAt(isScanning ? Date.now() : null);
+  }, [isScanning]);
   const [isReconnecting, setIsReconnecting] = useState(false);
   // The connection change under way, and whether Hedon should be on once
   // it's done. Refs, so event listeners see the current ones.
@@ -453,6 +461,7 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
     <CoreEventContext.Provider
       value={{
         isScanning,
+        scanStartedAt,
         isEnabled,
         toggleIsEnabled,
         isReconnecting,
