@@ -339,9 +339,13 @@ function Walk({
     // A step's own check, once per step
   }, [walking.walkthrough.id, at]);
 
+  // Escape stops it only from its own card: elsewhere it closes the app's
+  // pop-ups (a select's list, Test's panel), which the steps use
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      const onCard =
+        e.target instanceof Element && e.target.closest(".tour-card");
+      if (e.key === "Escape" && onCard) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -441,11 +445,13 @@ function Guide({
   const arrow = lit && arrowPath(lit, place, cardHeight, style);
 
   return (
-    // Dimmed only for the stops without a control, so a lit one stays bright
+    // Dimmed only for the stops without a control, so a lit one stays bright.
+    // A walkthrough's card sits under pop-ups (z-50: Test's panel, a
+    // select's list), so one opened from the lit control isn't hidden
     <div
       className={cn(
-        "fixed inset-0 z-[70]",
-        !blocking && "pointer-events-none",
+        "fixed inset-0",
+        blocking ? "z-[70]" : "pointer-events-none z-[45]",
         blocking && !lit && "bg-black/50",
       )}
     >
