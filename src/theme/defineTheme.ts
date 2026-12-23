@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import { hexToRgb, lift, separate } from "./color";
+import { hexToRgb, lift, mix, separate } from "./color";
 import { logoGradient } from "./logo";
 import type { EarStyle } from "./styles";
 import type { Theme, ThemeDefinition } from "./types";
@@ -12,18 +12,34 @@ function earStyle(ears: boolean | EarStyle | undefined): EarStyle {
 }
 
 /**
+ * The layers (background, panels, boxes) a little toward the text: dark
+ * themes a touch lighter, light ones a touch darker, each keeping its own
+ * tint (the text's)
+ */
+function toned(c: ThemeDefinition["colors"]): ThemeDefinition["colors"] {
+  const toward = (layer: string) => mix(layer, c.text, 0.035);
+  return {
+    ...c,
+    background: toward(c.background),
+    surface: toward(c.surface),
+    raised: toward(c.raised),
+  };
+}
+
+/**
  * A floor on how far apart the layers sit and how bright secondary text is,
  * so every theme reads easily: panels, boxes and borders stand off the
  * background (same hue, just further out), and muted text is lifted toward
  * the main text until it reads well on a box. Themes already past these are
- * left alone.
+ * left alone. Light themes get more apart, as light layers blur together
+ * sooner.
  */
-function readable(c: ThemeDefinition["colors"]) {
-  const raised = separate(c.raised, c.background, 1.3);
+function readable(c: ThemeDefinition["colors"], light: boolean) {
+  const raised = separate(c.raised, c.background, light ? 1.45 : 1.3);
   return {
-    surface: separate(c.surface, c.background, 1.1),
+    surface: separate(c.surface, c.background, light ? 1.15 : 1.1),
     raised,
-    border: separate(c.border, c.background, 2.4),
+    border: separate(c.border, c.background, light ? 3 : 2.4),
     muted: lift(c.muted, c.text, raised, 7.5, 0.6),
   };
 }
@@ -36,10 +52,11 @@ export function defineTheme(def: ThemeDefinition): Theme {
   // Catch typos early: throws with the bad value if a colour isn't #rrggbb
   for (const value of Object.values(def.colors)) hexToRgb(value);
 
+  const base = toned(def.colors);
   const colors = {
-    ...def.colors,
-    ...readable(def.colors),
-    onAccent: def.colors.onAccent ?? def.colors.background,
+    ...base,
+    ...readable(base, def.scheme === "light"),
+    onAccent: def.colors.onAccent ?? base.background,
   };
 
   const scanButton = def.text?.scanButton ?? "Look for toys";
