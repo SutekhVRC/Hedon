@@ -1,10 +1,12 @@
 import { useCoreEventContext } from "@/context/CoreEvents";
 import { PANIC_HOTKEY } from "@/data/constants";
 import { appExtensions } from "@/extensions";
-import type { TourStep } from "@/extensions/types";
+import type { TourStep, WalkStep, Walkthrough } from "@/extensions/types";
+import { CONNECT_TOY, SET_UP_SPS } from "@/features/walkthroughs";
 import Button from "@/layout/Button";
 import KeyBar from "@/layout/KeyBar";
 import { cn } from "@/lib/utils";
+import { Check, ChevronRight } from "lucide-react";
 import {
   createContext,
   type CSSProperties,
@@ -28,6 +30,10 @@ import { createPortal } from "react-dom";
  * there (or isn't showing), its card sits in the middle instead. An app
  * built on Hedon adds its own stops (AppExtensions.tourSteps) before the
  * last one.
+ *
+ * A stop can offer walkthroughs (walkthroughs.ts): the same card and
+ * arrow, but the app stays usable, and each step waits for the user to do
+ * it before going on.
  */
 
 const OPENING: TourStep = {
@@ -48,6 +54,7 @@ const STOPS: TourStep[] = [
     target: "toys",
     title: "Find your toys",
     text: "Your toys are here, with Look for toys under their list to search over Bluetooth or Intiface. Click a toy for its settings.",
+    walkthroughs: [CONNECT_TOY, SET_UP_SPS],
   },
   {
     id: "stop",
@@ -91,11 +98,23 @@ const CARD_WIDTH = 288;
 
 type Rect = { top: number; left: number; width: number; height: number };
 
-const TourContext = createContext<{ start: () => void }>({
+type Walking = {
+  walkthrough: Walkthrough;
+  steps: WalkStep[];
+  at: number;
+  /** The tour's stop it was started from, to go back to */
+  from: number | null;
+};
+
+const TourContext = createContext<{
+  start: () => void;
+  walk: (walkthrough: Walkthrough) => void;
+}>({
   start: () => undefined,
+  walk: () => undefined,
 });
 
-/** Starts the tour from anywhere in the app */
+/** Starts the tour, or a walkthrough, from anywhere in the app */
 export function useTour() {
   return useContext(TourContext);
 }
@@ -103,6 +122,7 @@ export function useTour() {
 export function TourProvider({ children }: { children: ReactNode }) {
   const { config, saveConfig } = useCoreEventContext();
   const [step, setStep] = useState<number | null>(null);
+  const [walking, setWalking] = useState<Walking | null>(null);
   // Only the config Hedon starts with decides: a reset or a later save
   // doesn't start it again
   const decided = useRef(false);
@@ -112,18 +132,55 @@ export function TourProvider({ children }: { children: ReactNode }) {
     if (!config.tour_seen) setStep(0);
   }, [config]);
 
-  const start = useCallback(() => setStep(0), []);
+  const start = useCallback(() => {
+    setWalking(null);
+    setStep(0);
+  }, []);
+  const walkFrom = useCallback(
+    (walkthrough: Walkthrough, from: number | null) => {
+      setStep(null);
+      setWalking({ walkthrough, steps: walkthrough.steps(), at: 0, from });
+    },
+    [],
+  );
+  const walk = useCallback(
+    (walkthrough: Walkthrough) => walkFrom(walkthrough, null),
+    [walkFrom],
+  );
   const close = () => {
     setStep(null);
+    setWalking(null);
     if (config && !config.tour_seen) void saveConfig({ tour_seen: true });
   };
 
   return (
-    <TourContext.Provider value={{ start }}>
+    <TourContext.Provider value={{ start, walk }}>
       {children}
       {step != null &&
         createPortal(
-          <Tour step={step} onStep={setStep} onClose={close} />,
+          <Tour
+            step={step}
+            onStep={setStep}
+            onWalk={(w) => walkFrom(w, step)}
+            onClose={close}
+          />,
+          document.body,
+        )}
+      {walking &&
+        createPortal(
+          <Walk
+            walking={walking}
+            onStep={(at) => setWalking((w) => w && { ...w, at })}
+            onBack={
+              walking.from == null
+                ? undefined
+                : () => {
+                    setStep(walking.from);
+                    setWalking(null);
+                  }
+            }
+            onClose={close}
+          />,
           document.body,
         )}
     </TourContext.Provider>
@@ -133,23 +190,17 @@ export function TourProvider({ children }: { children: ReactNode }) {
 function Tour({
   step,
   onStep,
+  onWalk,
   onClose,
 }: {
   step: number;
   onStep: (step: number) => void;
+  onWalk: (walkthrough: Walkthrough) => void;
   onClose: () => void;
 }) {
   const stop = TOUR[step];
   const last = step === TOUR.length - 1;
-  const lit = useTargetRect(stop.target);
-  const card = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLButtonElement>(null);
-  const [cardHeight, setCardHeight] = useState(160);
-  useWindowSize();
-
-  useLayoutEffect(() => {
-    if (card.current) setCardHeight(card.current.offsetHeight);
-  }, [step]);
 
   // Next takes the focus at each stop, so Enter goes on
   useEffect(() => next.current?.focus(), [step]);
@@ -164,49 +215,31 @@ function Tour({
     return () => window.removeEventListener("keydown", onKey);
   }, [step, last, onStep, onClose]);
 
-  const style = arrowStyle(stop.id);
-  const place = placeCard(lit, cardHeight, style.reach);
-  const arrow = lit && arrowPath(lit, place, cardHeight, style);
-
   return (
-    // Covers the window, so nothing underneath takes a click meanwhile.
-    // Dimmed only for the stops without a control, so a lit one stays bright
-    <div className={cn("fixed inset-0 z-[70]", !lit && "bg-black/50")}>
-      {arrow && (
-        <svg
-          key={`arrow-${step}`}
-          aria-hidden
-          className="tour-arrow pointer-events-none fixed inset-0 h-full w-full overflow-visible"
-          style={
-            {
-              "--nx": `${arrow.nudge.x}px`,
-              "--ny": `${arrow.nudge.y}px`,
-            } as CSSProperties
-          }
-        >
-          <g className="tour-arrow-nudge">
-            <path className="tour-arrow-line" d={arrow.line} pathLength={1} />
-            <path className="tour-arrow-head" d={arrow.head} />
-          </g>
-        </svg>
-      )}
-      <div
-        key={`card-${step}`}
-        ref={card}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tour-title"
-        aria-describedby="tour-text"
-        className="tour-card fixed flex flex-col gap-2 rounded-xl bg-theme-raised p-4 text-sm text-theme-text shadow-theme-tooltip"
-        style={{ width: CARD_WIDTH, top: place.top, left: place.left }}
-      >
-        <div id="tour-title" className="font-semibold">
-          {stop.title}
-        </div>
-        <p id="tour-text" className="leading-relaxed text-theme-muted">
-          {stop.text}
-        </p>
-        <div className="mt-1 flex items-center gap-2">
+    <Guide
+      stop={stop}
+      stepKey={`tour-${step}`}
+      blocking
+      body={
+        stop.walkthroughs?.length ? (
+          <div className="flex flex-col gap-1">
+            <div className="text-xs text-theme-muted">Show me how</div>
+            {stop.walkthroughs.map((w) => (
+              <button
+                key={w.id}
+                type="button"
+                onClick={() => onWalk(w)}
+                className="group flex h-9 items-center gap-2 rounded-lg bg-theme-surface px-3 text-left transition-colors hover:bg-theme-primary/15"
+              >
+                <span className="flex-1">{w.label}</span>
+                <ChevronRight className="h-4 w-4 text-theme-muted transition-transform group-hover:translate-x-0.5 group-hover:text-theme-primary" />
+              </button>
+            ))}
+          </div>
+        ) : null
+      }
+      footer={
+        <>
           <span className="text-xs tabular-nums text-theme-muted">
             {step + 1} of {TOUR.length}
           </span>
@@ -234,7 +267,202 @@ function Tour({
               {last ? "Done" : "Next"}
             </Button>
           </KeyBar>
+        </>
+      }
+    />
+  );
+}
+
+/** How long a done step shows its tick before the next */
+const DONE_PAUSE = 700;
+
+/**
+ * A walkthrough: the app stays usable, and each step goes on by itself
+ * once it's done (one done already is passed over)
+ */
+function Walk({
+  walking,
+  onStep,
+  onBack,
+  onClose,
+}: {
+  walking: Walking;
+  onStep: (at: number) => void;
+  onBack?: () => void;
+  onClose: () => void;
+}) {
+  const { steps, at } = walking;
+  const stop = steps[at];
+  const last = at === steps.length - 1;
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    setDone(false);
+    const check = stop.done;
+    if (!check) return;
+    if (check()) {
+      if (!last) onStep(at + 1);
+      return;
+    }
+    let frame = 0;
+    let timer = 0;
+    const look = () => {
+      if (check()) {
+        setDone(true);
+        timer = window.setTimeout(() => onStep(at + 1), DONE_PAUSE);
+        return;
+      }
+      frame = requestAnimationFrame(look);
+    };
+    frame = requestAnimationFrame(look);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+    // A step's own check, once per step
+  }, [walking.walkthrough.id, at]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <Guide
+      stop={stop}
+      stepKey={`${walking.walkthrough.id}-${at}`}
+      title={
+        done ? (
+          <span className="flex items-center gap-1.5">
+            <Check className="h-4 w-4 text-theme-success" />
+            {stop.title}
+          </span>
+        ) : undefined
+      }
+      footer={
+        <>
+          {!last && (
+            <span className="truncate text-xs text-theme-muted">
+              {walking.walkthrough.label}, {at + 1} of {steps.length}
+            </span>
+          )}
+          <span className="flex-1" />
+          <KeyBar>
+            {last ? (
+              <>
+                {onBack && (
+                  <Button variant="secondary" size="sm" onClick={onBack}>
+                    Back to the tour
+                  </Button>
+                )}
+                <Button size="sm" onClick={onClose}>
+                  Done
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="secondary" size="sm" onClick={onClose}>
+                  Stop
+                </Button>
+                <Button
+                  variant={stop.done ? "secondary" : "primary"}
+                  size="sm"
+                  onClick={() => onStep(at + 1)}
+                >
+                  {stop.done ? "Skip" : "Next"}
+                </Button>
+              </>
+            )}
+          </KeyBar>
+        </>
+      }
+    />
+  );
+}
+
+/**
+ * A stop's card beside its control, with an arrow to it. Blocking covers
+ * the window so nothing underneath takes a click (the tour); otherwise the
+ * app stays usable around the card (a walkthrough)
+ */
+function Guide({
+  stop,
+  stepKey,
+  blocking = false,
+  title,
+  body,
+  footer,
+}: {
+  stop: { id: string; target?: string; title: string; text: string };
+  /** Changes at each step, so the card and arrow play in again */
+  stepKey: string;
+  blocking?: boolean;
+  /** In place of the stop's title (e.g. with a tick) */
+  title?: ReactNode;
+  body?: ReactNode;
+  footer: ReactNode;
+}) {
+  const lit = useTargetRect(stop.target);
+  const card = useRef<HTMLDivElement>(null);
+  const [cardHeight, setCardHeight] = useState(160);
+  useWindowSize();
+
+  useLayoutEffect(() => {
+    if (card.current) setCardHeight(card.current.offsetHeight);
+  }, [stepKey]);
+
+  const style = arrowStyle(stop.id);
+  const place = placeCard(lit, cardHeight, style.reach);
+  const arrow = lit && arrowPath(lit, place, cardHeight, style);
+
+  return (
+    // Dimmed only for the stops without a control, so a lit one stays bright
+    <div
+      className={cn(
+        "fixed inset-0 z-[70]",
+        !blocking && "pointer-events-none",
+        blocking && !lit && "bg-black/50",
+      )}
+    >
+      {arrow && (
+        <svg
+          key={`arrow-${stepKey}`}
+          aria-hidden
+          className="tour-arrow pointer-events-none fixed inset-0 h-full w-full overflow-visible"
+          style={
+            {
+              "--nx": `${arrow.nudge.x}px`,
+              "--ny": `${arrow.nudge.y}px`,
+            } as CSSProperties
+          }
+        >
+          <g className="tour-arrow-nudge">
+            <path className="tour-arrow-line" d={arrow.line} pathLength={1} />
+            <path className="tour-arrow-head" d={arrow.head} />
+          </g>
+        </svg>
+      )}
+      <div
+        key={`card-${stepKey}`}
+        ref={card}
+        role="dialog"
+        aria-modal={blocking}
+        aria-labelledby="tour-title"
+        aria-describedby="tour-text"
+        className="tour-card pointer-events-auto fixed flex flex-col gap-2 rounded-xl bg-theme-raised p-4 text-sm text-theme-text shadow-theme-tooltip"
+        style={{ width: CARD_WIDTH, top: place.top, left: place.left }}
+      >
+        <div id="tour-title" className="font-semibold">
+          {title ?? stop.title}
         </div>
+        <p id="tour-text" className="leading-relaxed text-theme-muted">
+          {stop.text}
+        </p>
+        {body}
+        <div className="mt-1 flex items-center gap-2">{footer}</div>
       </div>
     </div>
   );

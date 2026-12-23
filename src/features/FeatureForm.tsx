@@ -366,16 +366,19 @@ function InputProcessor() {
           </>
         }
       >
-        <Segments
-          label="Processor"
-          value={system}
-          onChange={(v) => handleInputProcessor("pen_system_type", v)}
-          options={[
-            { value: "None", label: "None", tip: "No processor" },
-            { value: "Sps", label: "SPS", tip: "SPS (VRCFury)" },
-            { value: "Tps", label: "TPS", tip: "TPS (Dynamic Penetration)" },
-          ]}
-        />
+        {/* Marked for the SPS walkthrough, which waits for SPS here */}
+        <div data-tour="processor" data-value={system} className="flex">
+          <Segments
+            label="Processor"
+            value={system}
+            onChange={(v) => handleInputProcessor("pen_system_type", v)}
+            options={[
+              { value: "None", label: "None", tip: "No processor" },
+              { value: "Sps", label: "SPS", tip: "SPS (VRCFury)" },
+              { value: "Tps", label: "TPS", tip: "TPS (Dynamic Penetration)" },
+            ]}
+          />
+        </div>
       </SettingsRow>
       {system !== "None" && (
         <SettingsRow
