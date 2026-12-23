@@ -322,7 +322,7 @@ pub fn open_default_browser(link: FeBrowserLink) -> Result<(), VCFeError> {
         FeBrowserLink::Discord => "https://discord.gg/rHMJzfVBuw",
         FeBrowserLink::Github => "https://github.com/SutekhVRC/Hedon",
         FeBrowserLink::Guide => "https://hedon.sutekh.gay/guide/",
-        FeBrowserLink::VRChatGroup => "https://vrc.group/VIBE.9503",
+        FeBrowserLink::VRChatGroup => "https://vrc.group/HEDON.9503",
         FeBrowserLink::ToyOptions => "https://hedon.sutekh.gay/guide/toy-options/#toy-settings",
         FeBrowserLink::FeatureOptions => {
             "https://hedon.sutekh.gay/guide/toy-options/#motor-settings"

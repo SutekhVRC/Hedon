@@ -95,7 +95,7 @@ Every guide is on [Hedon's website](https://hedon.sutekh.gay/guide/).
     <img alt="Join the Hedon Discord" src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40" />
   </a>
   &nbsp;
-  <a href="https://vrc.group/VIBE.9503">
+  <a href="https://vrc.group/HEDON.9503">
     <img alt="Hedon VRChat group" src="https://img.shields.io/badge/VRChat-Hedon%20group-1C1C1C?style=for-the-badge&logo=vrchat&logoColor=white" height="40" />
   </a>
 </p>
