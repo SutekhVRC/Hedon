@@ -26,7 +26,7 @@ export default function ExternalLogo({
     }
   }
   return (
-    <IconButton tip={tooltip.text} size="sm" onClick={openBrowser}>
+    <IconButton tip={tooltip.text} size="md" onClick={openBrowser}>
       <img
         alt=""
         className={cn(

@@ -151,7 +151,6 @@ export default function Toy({
           {shortName}
         </h1>
         <Battery power={toy.toy_power} />
-        {ToyHeaderSlot && <ToyHeaderSlot toy={toy} />}
       </div>
 
       <div className="flex min-h-0 flex-1">
@@ -188,6 +187,7 @@ export default function Toy({
                     label={featureLabel(toy.features, clampedIndex)}
                   />
                 )}
+                {ToyHeaderSlot && <ToyHeaderSlot toy={toy} />}
                 <IconButton
                   tone="key"
                   size="sm"

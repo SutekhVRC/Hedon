@@ -624,25 +624,13 @@ html[data-corners="sharp"] .wordmark-badge {
  * when the sidebar is collapsed.
  */
 /* At the sidebar's foot: power the wide part, stop a square at its end */
-/* Power and stop: a band the sidebar's full width, a shade darker, down
-   to the status bar */
+/* Power and stop, the status bar's left end (src/features/ControlBand.tsx):
+   two even halves; their icons and words show the state */
 .control-band {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 1px 4rem;
-  margin-top: 0.375rem;
-  background: rgb(0 0 0 / 0.18);
-  flex-shrink: 0;
-}
-.control-band.is-stacked {
-  grid-template-columns: 1fr;
-  grid-template-rows: auto 1px auto;
-}
-.band-gap {
-  margin: 0.75rem 0;
-  background: rgb(var(--theme-border) / 0.5);
-}
-.is-stacked .band-gap {
-  margin: 0 0.75rem;
+  grid-template-columns: 1fr 1fr;
+  height: 100%;
 }
 .band-half {
   position: relative;
@@ -650,7 +638,7 @@ html[data-corners="sharp"] .wordmark-badge {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  height: 48px;
+  height: 100%;
   overflow: hidden;
   font-size: 15px;
   font-weight: 600;
@@ -660,13 +648,16 @@ html[data-corners="sharp"] .wordmark-badge {
     color 0.3s;
 }
 .band-half:hover:not(:disabled) {
-  background-color: rgb(var(--theme-text) / 0.04);
+  background-color: rgb(var(--theme-text) / 0.05);
 }
 .band-power.is-on {
   color: rgb(var(--theme-success));
 }
 .band-power.is-busy {
   color: rgb(var(--theme-warning));
+}
+.band-stop.is-stopped {
+  color: rgb(var(--theme-text));
 }
 .band-half .band-label {
   position: relative;
@@ -679,24 +670,11 @@ html[data-corners="sharp"] .wordmark-badge {
 .band-half svg {
   position: relative;
   z-index: 1;
-  width: 24px;
-  height: 24px;
-}
-/* A lit line along the foot of each key */
-.band-half::after {
-  content: "";
-  position: absolute;
-  left: 32%;
-  right: 32%;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  transition:
-    background-color 0.4s,
-    box-shadow 0.4s;
+  width: 22px;
+  height: 22px;
 }
 
-/* Power: a power icon in a ring; on, the ring is whole and glows green */
+/* Power: a power icon in a ring; on, the ring is whole and green */
 .band-power .ring {
   fill: none;
   stroke: rgb(var(--theme-border));
@@ -720,34 +698,11 @@ html[data-corners="sharp"] .wordmark-badge {
   stroke-linecap: round;
   transition: stroke 0.3s;
 }
-.band-power::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    60% 90% at 50% 115%,
-    rgb(var(--theme-success) / 0.2),
-    transparent 70%
-  );
-  opacity: 0;
-  transition: opacity 0.5s;
-}
-.band-power::after {
-  background-color: transparent;
-}
 .band-power.is-on .arc {
   stroke-dashoffset: 0;
 }
 .band-power.is-on .glyph {
   stroke: rgb(var(--theme-success));
-}
-.band-power.is-on::before {
-  opacity: 1;
-  animation: band-breathe 3s ease-in-out infinite;
-}
-.band-power.is-on::after {
-  background-color: rgb(var(--theme-success));
-  box-shadow: 0 0 8px rgb(var(--theme-success));
 }
 /* Busy (reconnecting): part of the ring turns, amber */
 .band-power.is-busy {
@@ -765,7 +720,7 @@ html[data-corners="sharp"] .wordmark-badge {
   opacity: 0.3;
 }
 
-/* Stop: a square in a red ring; stopped, it glows red with ▶ */
+/* Stop: a square in a red ring; stopped, ▶ in a white ring */
 .band-stop .ring {
   fill: none;
   stroke: rgb(var(--theme-danger) / 0.55);
@@ -781,19 +736,6 @@ html[data-corners="sharp"] .wordmark-badge {
   opacity: 0;
   transition: opacity 0.2s;
 }
-.band-stop::after {
-  background-color: transparent;
-}
-.band-stop.is-stopped {
-  background:
-    radial-gradient(
-      70% 100% at 50% 105%,
-      rgb(var(--theme-danger) / 0.5),
-      rgb(var(--theme-danger) / 0.14) 80%
-    ),
-    rgb(var(--theme-raised));
-  animation: band-alarm 1.6s ease-in-out infinite;
-}
 .band-stop.is-stopped .square {
   opacity: 0;
 }
@@ -802,10 +744,6 @@ html[data-corners="sharp"] .wordmark-badge {
 }
 .band-stop.is-stopped .ring {
   stroke: #fff;
-}
-.band-stop.is-stopped::after {
-  background-color: rgb(var(--theme-danger));
-  box-shadow: 0 0 10px rgb(var(--theme-danger));
 }
 /* Pressed: a ripple */
 .band-stop .ripple {
@@ -819,19 +757,9 @@ html[data-corners="sharp"] .wordmark-badge {
 .band-stop.is-pressed .ripple {
   animation: band-ripple 0.6s ease-out;
 }
-@keyframes band-breathe {
-  50% {
-    opacity: 0.7;
-  }
-}
 @keyframes band-spin {
   to {
     transform: rotate(270deg);
-  }
-}
-@keyframes band-alarm {
-  50% {
-    filter: brightness(1.25);
   }
 }
 @keyframes band-ripple {

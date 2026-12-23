@@ -1,15 +1,7 @@
 import { tipAttrs } from "@/components/HoverTips";
-import {
-  CollapseIcon,
-  DiagnosticsIcon,
-  ExpandIcon,
-  SettingsIcon,
-  ToysIcon,
-} from "@/components/icons";
+import { DiagnosticsIcon, SettingsIcon, ToysIcon } from "@/components/icons";
 import { UpdateArrow } from "@/components/StatusMarks";
 import Wordmark, { LogoMark } from "@/components/Wordmark";
-import { useCoreEventContext } from "@/context/CoreEvents";
-import { PANIC_HOTKEY } from "@/data/constants";
 import {
   appExtensions,
   type ExtensionItem,
@@ -20,7 +12,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useWindowFrame } from "@/lib/windowFrame";
 import type { FeVCToy } from "@bindings/FeVCToy";
-import { type ComponentType, useState } from "react";
+import { ChevronLeft } from "lucide-react";
+import { type ComponentType } from "react";
 
 type SidebarProps = {
   toys: FeVCToy[];
@@ -94,7 +87,10 @@ export default function Sidebar({
           aria-label="Expand sidebar"
           aria-expanded={false}
           {...tipAttrs("Expand sidebar", { side: "right" })}
-          className="group grid h-14 shrink-0 place-items-center text-theme-primary"
+          className={cn(
+            "group grid shrink-0 place-items-center text-theme-primary",
+            LOGO_ROW[ownFrame ? "own" : "system"],
+          )}
         >
           {/* Turns while hovered, and stops where it is when left */}
           <LogoMark
@@ -103,20 +99,38 @@ export default function Sidebar({
           />
         </button>
       ) : (
-        // Drags the window in Hedon's own frame
+        // Drags the window in Hedon's own frame (around the logo's button)
         <div
           data-tauri-drag-region="deep"
-          className="flex h-14 shrink-0 items-center justify-center px-3"
+          className={cn(
+            "flex shrink-0 items-center justify-center px-3",
+            LOGO_ROW[ownFrame ? "own" : "system"],
+          )}
         >
-          <Wordmark
-            badge={appExtensions.logoBadge}
-            mark={appExtensions.logoMark}
-            className="h-10 min-w-0"
-          />
+          {/* The logo collapses the sidebar (the mark expands it again); a
+            chevron shows beside it on hover */}
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label="Collapse sidebar"
+            aria-expanded
+            {...tipAttrs("Collapse sidebar", { side: "right" })}
+            className="group relative flex min-w-0 items-center rounded-lg"
+          >
+            <Wordmark
+              badge={appExtensions.logoBadge}
+              mark={appExtensions.logoMark}
+              className="h-10 min-w-0"
+            />
+            <ChevronLeft
+              aria-hidden
+              className="absolute -left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-theme-muted opacity-0 transition-all group-hover:-left-4 group-hover:opacity-100 group-focus-visible:opacity-100"
+            />
+          </button>
         </div>
       )}
 
-      <div className="scrollbar flex min-h-0 flex-1 select-none flex-col overflow-y-auto overflow-x-hidden py-1.5">
+      <div className="scrollbar flex min-h-0 flex-1 select-none flex-col overflow-y-auto overflow-x-hidden pb-1.5 pt-3">
         <NavRow
           label="Toys"
           tour="toys"
@@ -159,9 +173,6 @@ export default function Sidebar({
           selected={diagnosticsSelected}
           onClick={onToggleDiagnostics}
         />
-      </div>
-
-      <div className="shrink-0 pt-1.5">
         <NavRow
           label="Settings"
           tour="settings"
@@ -173,139 +184,29 @@ export default function Sidebar({
           onClick={onToggleConfig}
           light={canUpdate}
         />
-        {/* Collapsing and expanding, apart from the pages */}
-        <button
-          type="button"
-          onClick={onToggleCollapsed}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-expanded={!collapsed}
-          {...(collapsed ? tipAttrs("Expand sidebar", { side: "right" }) : {})}
-          className={cn(
-            "flex w-full items-center border-l-2 border-transparent text-left text-[15px] text-theme-muted transition-colors hover:bg-theme-text/[0.04] hover:text-theme-text",
-            collapsed ? "h-9 justify-center" : "gap-2 py-1 pl-3 pr-3.5",
-          )}
-        >
-          {collapsed ? (
-            <ExpandIcon className="h-5 w-5" />
-          ) : (
-            <>
-              <CollapseIcon className="h-4 w-4 shrink-0" />
-              <span className="min-w-0 flex-1 truncate">Collapse</span>
-            </>
-          )}
-        </button>
       </div>
-
-      {/* At the foot, by the status bar */}
-      <ControlBand stacked={collapsed} />
     </nav>
   );
 }
 
 /**
- * Power and stop, as one darker band across the sidebar's foot (styles in
- * index.css, .control-band). Power: a ring that sweeps round and glows
- * green while on; part of it turns, amber, while reconnecting. Stop: a
- * square in a red ring; pressed, a ripple, then it glows red with ▶ until
- * resumed, and power can't be pressed meanwhile.
+ * The logo's row, level with the page title beside it: under the window
+ * keys' row (h-7) in Hedon's own frame, under the page's top padding (p-4)
+ * in the system's; the title's icon is h-9. The rows start under it after
+ * pt-3, level with a page's list and body (under the title's pb-3).
  */
-function ControlBand({ stacked }: { stacked: boolean }) {
-  const {
-    isEnabled,
-    isReconnecting,
-    toggleIsEnabled,
-    isPanicked,
-    panicStop,
-    resumeFromPanic,
-  } = useCoreEventContext();
-  const [pressed, setPressed] = useState(0);
-  const side = stacked ? "right" : "bottom";
-  const powerTip = isReconnecting
-    ? "Reconnecting…"
-    : isPanicked
-      ? "Resume the toys first"
-      : isEnabled
-        ? "Hedon is on: click to turn off"
-        : "Hedon is off: click to turn on";
-  const stopTip = isPanicked
-    ? "All toys are stopped: click to resume"
-    : `Stop all toys (${PANIC_HOTKEY})`;
+const LOGO_ROW = { own: "h-16 pt-7", system: "h-[3.25rem] pt-4" };
 
-  return (
-    <div className={cn("control-band", stacked && "is-stacked")}>
-      <button
-        type="button"
-        onClick={toggleIsEnabled}
-        disabled={isReconnecting || isPanicked}
-        aria-busy={isReconnecting}
-        aria-pressed={isEnabled}
-        aria-label={isEnabled ? "Turn Hedon off" : "Turn Hedon on"}
-        data-tour="power"
-        {...tipAttrs(powerTip, { side })}
-        className={cn(
-          "band-half band-power",
-          isEnabled && !isReconnecting && "is-on",
-          isReconnecting && "is-busy",
-          isPanicked && "is-locked",
-        )}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle className="ring" cx="12" cy="12" r="11" />
-          <circle className="arc" cx="12" cy="12" r="11" />
-          <path className="glyph" d="M12 6.5v5.5" />
-          <path className="glyph" d="M8.2 8.6a5.2 5.2 0 1 0 7.6 0" />
-        </svg>
-        {!stacked && (
-          <span className="band-label">
-            {isReconnecting ? "Connecting" : isEnabled ? "On" : "Off"}
-          </span>
-        )}
-      </button>
-      <span aria-hidden="true" className="band-gap" />
-      <button
-        type="button"
-        onClick={() => {
-          setPressed((n) => n + 1);
-          if (isPanicked) resumeFromPanic();
-          else panicStop();
-        }}
-        aria-label={isPanicked ? "Resume toys" : "Stop all toys"}
-        data-tour="stop"
-        aria-pressed={isPanicked}
-        {...tipAttrs(stopTip, { side })}
-        className={cn(
-          "band-half band-stop",
-          isPanicked && "is-stopped",
-          pressed > 0 && "is-pressed",
-        )}
-      >
-        {/* A new ripple for each press */}
-        <span key={pressed} className="ripple" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle className="ring" cx="12" cy="12" r="11" />
-          <rect
-            className="square"
-            x="7.6"
-            y="7.6"
-            width="8.8"
-            height="8.8"
-            rx="1.6"
-          />
-          <path className="resume" d="M10 7.6v8.8l7-4.4z" />
-        </svg>
-      </button>
-    </div>
-  );
-}
-
-/** The classes of a sidebar row: selected rows get a line on their left */
+/** The classes of a sidebar row: the selected one has a short bar */
 function rowClass(selected: boolean, collapsed: boolean) {
   return cn(
-    "group flex w-full shrink-0 items-center border-l-2 text-left text-[15px] transition-colors",
-    collapsed ? "h-11 justify-center" : "gap-2 py-1.5 pl-3 pr-3.5",
+    // 44px, as a page list's rows (sideRowClass). The chosen one: a short
+    // bar at its left and its words in the theme's colour (unlike a list's)
+    "group relative flex h-11 w-full shrink-0 items-center text-left text-base transition-colors",
+    collapsed ? "justify-center" : "gap-2 pl-3 pr-3.5",
     selected
-      ? "border-theme-primary bg-theme-primary/10 text-theme-text"
-      : "border-transparent text-theme-text hover:bg-theme-text/[0.04]",
+      ? "font-semibold text-theme-primary before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-r-full before:bg-theme-primary"
+      : "text-theme-text hover:bg-theme-text/[0.04]",
   );
 }
 
@@ -412,7 +313,7 @@ function NavRow({
       <span className="relative shrink-0">
         <Icon
           className={cn(
-            collapsed ? "h-5 w-5" : "h-4 w-4",
+            collapsed ? "h-5 w-5" : "h-[18px] w-[18px]",
             selected ? "text-theme-primary" : "text-theme-secondary",
           )}
         />

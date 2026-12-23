@@ -219,8 +219,8 @@ export type AppExtensions = {
   About?: ComponentType;
   featureForm?: FeatureFormSlots;
   /**
-   * In a toy page's header, before Toy settings: something small, e.g.
-   * where the toy's settings are kept
+   * A part of a toy page's key bar (top right), before Toy settings: a
+   * key, h-7 on bg-theme-raised, e.g. where the toy's settings are kept
    */
   ToyHeader?: ComponentType<ToySlotProps>;
   /** More stops on the first-start tour, before its last one */

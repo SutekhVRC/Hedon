@@ -9,8 +9,8 @@ import {
 
 /*
  * A page's own list down its left side (Settings' sections, Graphs, Stream
- * overlay): rows like the app's sidebar, so every list reads the same. The
- * chosen row has a line on its left and a tint; small headings in capitals
+ * overlay): rows as tall as the app's sidebar's, so every list reads the
+ * same. The chosen row is raised, as a key; small headings in capitals
  * group rows; tools sit in a footer, under a line unless it's a bar.
  *
  * No box: the frame's colour fades from the sidebar into the page across
@@ -97,7 +97,9 @@ export function SideList({
 /** Small capitals over a group of rows */
 export function SideListHeading({ children }: { children: ReactNode }) {
   return (
-    <div className="px-3 pb-1 pt-3 text-[11px] font-bold uppercase tracking-[0.08em] text-theme-muted first:pt-2">
+    // One height everywhere, so a list's rows start at the same place on
+    // every page
+    <div className="flex h-8 shrink-0 items-end px-3 pb-1.5 text-xs font-bold uppercase leading-none tracking-[0.08em] text-theme-muted">
       {children}
     </div>
   );
@@ -106,15 +108,15 @@ export function SideListHeading({ children }: { children: ReactNode }) {
 /** The classes of a row (for rows that hold more than one button) */
 export function sideRowClass(selected: boolean, className?: string) {
   return cn(
-    "flex w-full items-center gap-2 border-l-2 text-[13px] text-theme-text transition-colors",
-    selected
-      ? "border-theme-primary bg-theme-primary/10"
-      : "border-transparent hover:bg-theme-text/[0.04]",
+    // 44px with its margin, as the sidebar's rows. The chosen one is raised,
+    // as a chosen part of a switch is (the sidebar's has a bar instead)
+    "mx-1.5 my-0.5 flex h-10 w-[calc(100%-0.75rem)] shrink-0 items-center gap-2 rounded-lg text-sm text-theme-text transition-colors",
+    selected ? "bg-theme-raised" : "hover:bg-theme-text/[0.04]",
     className,
   );
 }
 
-/** A row: an icon or light, a name and maybe a line under it, then `end` */
+/** A row: an icon or light, a name, then `end` */
 export const SideListItem = forwardRef<
   HTMLButtonElement,
   {
@@ -122,7 +124,6 @@ export const SideListItem = forwardRef<
     onClick: () => void;
     icon?: ReactNode;
     label: ReactNode;
-    sub?: ReactNode;
     end?: ReactNode;
     /** Icons only */
     narrow?: boolean;
@@ -136,7 +137,6 @@ export const SideListItem = forwardRef<
     onClick,
     icon,
     label,
-    sub,
     end,
     narrow,
     dim,
@@ -157,9 +157,9 @@ export const SideListItem = forwardRef<
         selected,
         cn(
           "text-left",
-          narrow ? "h-10 justify-center" : "py-1.5 pl-3 pr-3",
+          narrow ? "justify-center" : "pl-2.5 pr-2.5",
           iconsWhenNarrow &&
-            "justify-center pl-0 pr-0 [@media(min-width:1100px)]:justify-start [@media(min-width:1100px)]:pl-3 [@media(min-width:1100px)]:pr-3",
+            "justify-center pl-0 pr-0 [@media(min-width:1100px)]:justify-start [@media(min-width:1100px)]:pl-2.5 [@media(min-width:1100px)]:pr-2.5",
           dim && "text-theme-muted",
           className,
         ),
@@ -183,11 +183,6 @@ export const SideListItem = forwardRef<
           )}
         >
           <span className="block truncate">{label}</span>
-          {sub && (
-            <span className="block truncate text-[11.5px] text-theme-muted">
-              {sub}
-            </span>
-          )}
         </span>
       )}
       {!narrow && end}
