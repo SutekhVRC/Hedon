@@ -231,8 +231,11 @@ export type WalkStep = {
   id: string;
   /** The data-tour mark of the control to use (as TourStep's) */
   target?: string;
-  title: string;
-  text: string;
+  /** Read as the step shows, so it can depend on how things went */
+  title: string | (() => string);
+  text: string | (() => string);
+  /** Other walkthroughs offered on its card (e.g. a way round it) */
+  offers?: Walkthrough[];
   /**
    * Whether the step is done, checked every frame (e.g. by what the page
    * shows). It goes on by itself once true, and is passed over if it's

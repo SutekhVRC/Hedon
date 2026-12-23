@@ -2,7 +2,13 @@ import { useCoreEventContext } from "@/context/CoreEvents";
 import { PANIC_HOTKEY } from "@/data/constants";
 import { appExtensions } from "@/extensions";
 import type { TourStep, WalkStep, Walkthrough } from "@/extensions/types";
-import { CONNECT_TOY, SET_UP_SPS } from "@/features/walkthroughs";
+import {
+  CONNECT_TOY,
+  FIX_VRCHAT,
+  OWN_PARAMETER,
+  SET_UP_SPS,
+  USE_INTIFACE,
+} from "@/features/walkthroughs";
 import Button from "@/layout/Button";
 import KeyBar from "@/layout/KeyBar";
 import { cn } from "@/lib/utils";
@@ -54,7 +60,7 @@ const STOPS: TourStep[] = [
     target: "toys",
     title: "Find your toys",
     text: "Your toys are here, with Look for toys under their list to search over Bluetooth or Intiface. Click a toy for its settings.",
-    walkthroughs: [CONNECT_TOY, SET_UP_SPS],
+    walkthroughs: [CONNECT_TOY, USE_INTIFACE, SET_UP_SPS, OWN_PARAMETER],
   },
   {
     id: "stop",
@@ -67,6 +73,7 @@ const STOPS: TourStep[] = [
     target: "status",
     title: "See how it's going",
     text: "Whether VRChat's data is arriving and how your toys are doing. Click an icon for more.",
+    walkthroughs: [FIX_VRCHAT],
   },
   {
     id: "settings",
@@ -305,8 +312,12 @@ function Walk({
   onClose: () => void;
 }) {
   const { steps, at } = walking;
-  const stop = steps[at];
+  const step = steps[at];
   const last = at === steps.length - 1;
+  // Read as the step shows (a last step can say how it went)
+  const read = (s: string | (() => string)) =>
+    typeof s === "function" ? s() : s;
+  const stop = { ...step, title: read(step.title), text: read(step.text) };
   const [done, setDone] = useState(false);
 
   useEffect(() => {
@@ -356,9 +367,10 @@ function Walk({
       stop={stop}
       stepKey={`${walking.walkthrough.id}-${at}`}
       body={
-        last ? (
-          <WalkList walkthroughs={walking.walkthrough.next} onWalk={onWalk} />
-        ) : null
+        <WalkList
+          walkthroughs={last ? walking.walkthrough.next : step.offers}
+          onWalk={onWalk}
+        />
       }
       title={
         done ? (
@@ -518,11 +530,25 @@ function useTargetRect(target: string | undefined): Rect | null {
       setRect(null);
       return;
     }
-    // A control below the fold (a long toy list) is brought into view once
-    document
-      .querySelector(`[data-tour="${target}"]`)
-      ?.scrollIntoView({ block: "nearest" });
     let frame = 0;
+    // A control out of view or near the window's edge (a long toy list, a
+    // Settings row) is scrolled towards the middle once, when it's first
+    // there (it can appear during a walkthrough's step)
+    let shown = false;
+    const show = (el: HTMLElement) => {
+      shown = true;
+      const r = el.getBoundingClientRect();
+      const room = 96;
+      const near = r.top < room || r.bottom > window.innerHeight - room;
+      // Only inside something that scrolls: the status bar's controls are
+      // always at the edge, and the window itself mustn't move
+      const box = near ? scroller(el) : null;
+      if (box) {
+        // That one only (scrollIntoView would nudge every ancestor too)
+        const b = box.getBoundingClientRect();
+        box.scrollBy({ top: r.top + r.height / 2 - (b.top + b.height / 2) });
+      }
+    };
     let previous = "";
     // The control is lit while pointed at (data-tour-lit, in index.css). An
     // attribute React doesn't own, so the control's own renders keep it
@@ -535,6 +561,7 @@ function useTargetRect(target: string | undefined): Rect | null {
     };
     const look = () => {
       const el = document.querySelector<HTMLElement>(`[data-tour="${target}"]`);
+      if (el && !shown) show(el);
       light(el);
       const r = el?.getBoundingClientRect();
       const next =
@@ -555,6 +582,19 @@ function useTargetRect(target: string | undefined): Rect | null {
     };
   }, [target]);
   return rect;
+}
+
+/** The nearest ancestor of `el` that scrolls up and down, if any */
+function scroller(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const overflow = getComputedStyle(p).overflowY;
+    if (
+      (overflow === "auto" || overflow === "scroll") &&
+      p.scrollHeight > p.clientHeight
+    )
+      return p;
+  }
+  return null;
 }
 
 type Side = "right" | "above" | "below" | "middle";
