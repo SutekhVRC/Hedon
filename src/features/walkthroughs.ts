@@ -22,7 +22,7 @@ const turnOn: WalkStep = {
   id: "power",
   target: "power",
   title: "Turn Hedon on",
-  text: "Press On. Hedon needs to be on to look for toys.",
+  text: "Press On. While it's on, Hedon finds your toys and listens to VRChat.",
   done: hedonOn,
 };
 
@@ -34,11 +34,40 @@ const openToys: WalkStep = {
   done: toysOpen,
 };
 
+/**
+ * Look for toys, done once one more toy is connected than when the list
+ * was first seen (it isn't on screen before Toys is open)
+ */
+function lookForToys(): WalkStep {
+  let before: number | null = null;
+  return {
+    id: "look",
+    target: "find-toys",
+    title: "Look for toys",
+    text: "Switch your toy on, keep it close, and press Look for toys. It shows up in the list once it connects.",
+    done: () => {
+      if (!toysOpen()) return false;
+      before ??= connectedToys();
+      return connectedToys() > before;
+    },
+  };
+}
+
+/*
+ * Each walkthrough starts from wherever the user is: everything its goal
+ * needs is a step of its own, passed over when it's done already (Hedon on,
+ * a toy connected). Another goal is offered after the last step instead
+ * (Walkthrough.next).
+ */
+
 export const SET_UP_SPS: Walkthrough = {
   id: "set-up-sps",
   label: "Set up SPS",
   steps: () => [
-    { ...openToys, done: () => toysOpen() || toyOpen() },
+    turnOn,
+    openToys,
+    // Only without a connected toy
+    { ...lookForToys(), skip: () => connectedToys() > 0 },
     {
       id: "pick-toy",
       target: "toy-list",
@@ -99,30 +128,14 @@ export const CONNECT_TOY: Walkthrough = {
   id: "connect-toy",
   label: "Connect a toy",
   next: [SET_UP_SPS],
-  steps: () => {
-    // Done once one more toy is connected than when the list was first
-    // seen (it isn't on screen before Toys is open)
-    let before: number | null = null;
-    const oneMore = () => {
-      if (!toysOpen()) return false;
-      before ??= connectedToys();
-      return connectedToys() > before;
-    };
-    return [
-      turnOn,
-      openToys,
-      {
-        id: "look",
-        target: "find-toys",
-        title: "Look for toys",
-        text: "Switch your toy on, keep it close, and press Look for toys. It shows up in the list once it connects.",
-        done: oneMore,
-      },
-      {
-        id: "connected",
-        title: "Connected!",
-        text: "Next, tell it what on your avatar drives it.",
-      },
-    ];
-  },
+  steps: () => [
+    turnOn,
+    openToys,
+    lookForToys(),
+    {
+      id: "connected",
+      title: "Connected!",
+      text: "Next, tell it what on your avatar drives it.",
+    },
+  ],
 };
