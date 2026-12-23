@@ -198,16 +198,18 @@ export default function Toy({
                 {ToyHeaderSlot && (
                   <ToyHeaderSlot toy={toy} openSettings={openSettings} />
                 )}
+                {/* Worded, unlike the others: it was hard to find */}
                 <IconButton
                   tone="key"
                   size="sm"
-                  className="w-8"
+                  className="flex w-auto gap-1.5 pl-2 pr-2.5 text-sm"
                   tip="Toy settings"
                   hint="OSC data, anatomy, update rate"
                   pressed={toySettingsOpen}
                   onClick={() => setToySettingsOpen((o) => !o)}
                 >
                   <ToySettingsIcon className="h-4 w-4" />
+                  Settings
                 </IconButton>
                 <MoreMenu key={toy.toy_name} toy={toy} onRemove={onRemove} />
               </KeyBar>

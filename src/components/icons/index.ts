@@ -200,11 +200,12 @@ export const IntifaceIcon = makeIcon(
   '<path d="M10 14.8l1.2 1.2"/><path d="M17.5 14.8l-1.2 1.2"/>',
   '<circle cx="9.3" cy="19.25" r=".9"/>',
 );
+// A toy with the settings cog beside it (the cog as Settings', smaller)
 export const ToySettingsIcon = makeIcon(
   "ToySettingsIcon",
-  '<rect x="4" y="3" width="6" height="18" rx="3"/><path d="M14 8h7"/><path d="M14 16h7"/>',
-  "",
-  '<circle cx="17" cy="8" r="1.8"/><circle cx="19" cy="16" r="1.8"/><circle cx="7" cy="7" r="1"/>',
+  '<rect x="4" y="3.5" width="5.5" height="17" rx="2.75"/><path transform="translate(15.75 12) scale(.6) translate(-12 -12)" vector-effect="non-scaling-stroke" d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>',
+  '<circle cx="15.75" cy="12" r="1.8"/>',
+  '<circle cx="6.75" cy="7.25" r="1"/>',
 );
 export const ParametersIcon = makeIcon(
   "ParametersIcon",
