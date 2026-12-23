@@ -368,6 +368,7 @@ function Walk({
     <Guide
       stop={stop}
       stepKey={`${walking.walkthrough.id}-${at}`}
+      eyebrow={walking.walkthrough.label}
       body={
         <WalkList
           walkthroughs={last ? walking.walkthrough.next : step.offers}
@@ -385,8 +386,8 @@ function Walk({
       footer={
         <>
           {!last && (
-            <span className="truncate text-xs text-theme-muted">
-              {walking.walkthrough.label}, {at + 1} of {steps.length}
+            <span className="text-xs tabular-nums text-theme-muted">
+              {at + 1} of {steps.length}
             </span>
           )}
           <span className="flex-1" />
@@ -433,19 +434,28 @@ function Guide({
   stepKey,
   blocking = false,
   title,
+  eyebrow,
   body,
   footer,
 }: {
-  stop: { id: string; target?: string; title: string; text: string };
+  stop: {
+    id: string;
+    target?: string;
+    aim?: string;
+    title: string;
+    text: string;
+  };
   /** Changes at each step, so the card and arrow play in again */
   stepKey: string;
   blocking?: boolean;
   /** In place of the stop's title (e.g. with a tick) */
   title?: ReactNode;
+  /** A small line over the title (the walkthrough's name) */
+  eyebrow?: ReactNode;
   body?: ReactNode;
   footer: ReactNode;
 }) {
-  const lit = useTargetRect(stop.target);
+  const lit = useTargetRect(stop.target, stop.aim);
   const card = useRef<HTMLDivElement>(null);
   const [cardHeight, setCardHeight] = useState(160);
   useWindowSize();
@@ -497,6 +507,9 @@ function Guide({
         className="tour-card pointer-events-auto fixed flex flex-col gap-2 rounded-xl bg-theme-raised p-4 text-sm text-theme-text shadow-theme-tooltip"
         style={{ width: CARD_WIDTH, top: place.top, left: place.left }}
       >
+        {eyebrow && (
+          <div className="-mb-1 text-xs text-theme-muted">{eyebrow}</div>
+        )}
         <div id="tour-title" className="font-semibold">
           {title ?? stop.title}
         </div>
@@ -525,7 +538,7 @@ function useWindowSize() {
  * moves (the sidebar collapsing, the window resizing); null without one, or
  * while it isn't showing. The control is lit meanwhile
  */
-function useTargetRect(target: string | undefined): Rect | null {
+function useTargetRect(target: string | undefined, aim?: string): Rect | null {
   const [rect, setRect] = useState<Rect | null>(null);
   useLayoutEffect(() => {
     if (!target) {
@@ -565,7 +578,11 @@ function useTargetRect(target: string | undefined): Rect | null {
       const el = document.querySelector<HTMLElement>(`[data-tour="${target}"]`);
       if (el && !shown) show(el);
       light(el);
-      const r = el?.getBoundingClientRect();
+      // The part aimed at, if there's one
+      const r = (
+        (aim && el?.querySelector<HTMLElement>(aim)) ||
+        el
+      )?.getBoundingClientRect();
       const next =
         r && r.width > 0 && r.height > 0
           ? { top: r.top, left: r.left, width: r.width, height: r.height }
@@ -582,7 +599,7 @@ function useTargetRect(target: string | undefined): Rect | null {
       cancelAnimationFrame(frame);
       light(null);
     };
-  }, [target]);
+  }, [target, aim]);
   return rect;
 }
 

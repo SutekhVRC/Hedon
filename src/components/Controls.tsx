@@ -82,6 +82,7 @@ export function Segments<T extends string>({
             type="button"
             role="radio"
             aria-checked={on}
+            data-value={v}
             disabled={disabled}
             onClick={() => !on && onChange(v)}
             {...(tip ? tipAttrs(tip) : {})}

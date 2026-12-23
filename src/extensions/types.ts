@@ -231,6 +231,11 @@ export type WalkStep = {
   id: string;
   /** The data-tour mark of the control to use (as TourStep's) */
   target?: string;
+  /**
+   * Where in the target the arrow points, as a selector within it (e.g. one
+   * option of a choice: '[data-value="Sps"]'). The whole target is lit
+   */
+  aim?: string;
   /** Read as the step shows, so it can depend on how things went */
   title: string | (() => string);
   text: string | (() => string);
