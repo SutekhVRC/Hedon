@@ -6824,8 +6824,8 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vrcoscquery"
-version = "0.2.0"
-source = "git+https://github.com/SutekhVRC/VRCOSCQuery?tag=v0.2.0#620bfb0707d23b79dce9d3f447962b197599bf12"
+version = "0.2.1"
+source = "git+https://github.com/SutekhVRC/VRCOSCQuery?tag=0.2.1#82ac6b97654e5bc541ac201b82df9c4a067b9eed"
 dependencies = [
  "log",
  "mdns-sd",
