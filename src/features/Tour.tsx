@@ -171,6 +171,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
           <Walk
             walking={walking}
             onStep={(at) => setWalking((w) => w && { ...w, at })}
+            onWalk={(w) => walkFrom(w, walking.from)}
             onBack={
               walking.from == null
                 ? undefined
@@ -220,24 +221,7 @@ function Tour({
       stop={stop}
       stepKey={`tour-${step}`}
       blocking
-      body={
-        stop.walkthroughs?.length ? (
-          <div className="flex flex-col gap-1">
-            <div className="text-xs text-theme-muted">Show me how</div>
-            {stop.walkthroughs.map((w) => (
-              <button
-                key={w.id}
-                type="button"
-                onClick={() => onWalk(w)}
-                className="group flex h-9 items-center gap-2 rounded-lg bg-theme-surface px-3 text-left transition-colors hover:bg-theme-primary/15"
-              >
-                <span className="flex-1">{w.label}</span>
-                <ChevronRight className="h-4 w-4 text-theme-muted transition-transform group-hover:translate-x-0.5 group-hover:text-theme-primary" />
-              </button>
-            ))}
-          </div>
-        ) : null
-      }
+      body={<WalkList walkthroughs={stop.walkthroughs} onWalk={onWalk} />}
       footer={
         <>
           <span className="text-xs tabular-nums text-theme-muted">
@@ -273,6 +257,33 @@ function Tour({
   );
 }
 
+/** Walkthroughs to start, as rows under "Hold my hand" */
+function WalkList({
+  walkthroughs,
+  onWalk,
+}: {
+  walkthroughs?: Walkthrough[];
+  onWalk: (walkthrough: Walkthrough) => void;
+}) {
+  if (!walkthroughs?.length) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="text-xs text-theme-muted">Hold my hand</div>
+      {walkthroughs.map((w) => (
+        <button
+          key={w.id}
+          type="button"
+          onClick={() => onWalk(w)}
+          className="group flex h-9 items-center gap-2 rounded-lg bg-theme-surface px-3 text-left transition-colors hover:bg-theme-primary/15"
+        >
+          <span className="flex-1">{w.label}</span>
+          <ChevronRight className="h-4 w-4 text-theme-muted transition-transform group-hover:translate-x-0.5 group-hover:text-theme-primary" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** How long a done step shows its tick before the next */
 const DONE_PAUSE = 700;
 
@@ -283,11 +294,13 @@ const DONE_PAUSE = 700;
 function Walk({
   walking,
   onStep,
+  onWalk,
   onBack,
   onClose,
 }: {
   walking: Walking;
   onStep: (at: number) => void;
+  onWalk: (walkthrough: Walkthrough) => void;
   onBack?: () => void;
   onClose: () => void;
 }) {
@@ -298,6 +311,10 @@ function Walk({
 
   useEffect(() => {
     setDone(false);
+    if (!last && stop.skip?.()) {
+      onStep(at + 1);
+      return;
+    }
     const check = stop.done;
     if (!check) return;
     if (check()) {
@@ -334,6 +351,11 @@ function Walk({
     <Guide
       stop={stop}
       stepKey={`${walking.walkthrough.id}-${at}`}
+      body={
+        last ? (
+          <WalkList walkthroughs={walking.walkthrough.next} onWalk={onWalk} />
+        ) : null
+      }
       title={
         done ? (
           <span className="flex items-center gap-1.5">

@@ -222,6 +222,8 @@ export type Walkthrough = {
   label: string;
   /** Made as it starts, so a step can compare with how things were then */
   steps: () => WalkStep[];
+  /** Offered on its last card, to go on with */
+  next?: Walkthrough[];
 };
 
 export type WalkStep = {
@@ -237,6 +239,8 @@ export type WalkStep = {
    * true already. Without one, the step has a Next button.
    */
   done?: () => boolean;
+  /** Passed over if true as it begins (e.g. a choice with one option) */
+  skip?: () => boolean;
 };
 
 export type AppExtensions = {

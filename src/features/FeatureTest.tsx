@@ -43,7 +43,10 @@ export default function FeatureTest({
   if (unavailableReason) {
     return (
       // span: disabled buttons don't get the hover a tip needs
-      <span {...tipAttrs(unavailableReason, { title: `Test ${label}` })}>
+      <span
+        data-tour="test"
+        {...tipAttrs(unavailableReason, { title: `Test ${label}` })}
+      >
         <IconButton
           disabled
           aria-label="Test"
@@ -61,6 +64,7 @@ export default function FeatureTest({
     <Popover>
       <PopoverTrigger asChild>
         <IconButton
+          data-tour="test"
           tip={`Test ${label}`}
           hint="A short run at a power you choose"
           tone="key"

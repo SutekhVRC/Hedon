@@ -95,7 +95,7 @@ export default function StatusBar({
       {/* How it's going, one stop on the first-start tour */}
       <div data-tour="status" className="flex items-center gap-1.5 rounded-md">
         <SavedIcon />
-        <StatusIcon item={vrchat} />
+        <StatusIcon item={vrchat} tour="vrchat" />
         <StatusIcon item={toysItem} />
         {extensionItems.map((item) => (
           <ExtensionStatus key={item.id} useItem={item.useItem} nav={nav} />
@@ -135,7 +135,14 @@ function ExtensionStatus({
 }
 
 /** An icon showing how it's going (and a count), a tip, and a panel on click */
-function StatusIcon({ item }: { item: StatusBarItemState }) {
+function StatusIcon({
+  item,
+  tour,
+}: {
+  item: StatusBarItemState;
+  /** Its data-tour mark, for the walkthroughs (which read data-light) */
+  tour?: string;
+}) {
   const [open, setOpen] = useState(false);
   const { Icon } = item;
   return (
@@ -144,6 +151,8 @@ function StatusIcon({ item }: { item: StatusBarItemState }) {
         <button
           type="button"
           aria-label={`${item.title}: ${item.tip}`}
+          data-tour={tour}
+          data-light={tour && item.light}
           {...(open ? {} : tipAttrs(item.tip, { title: item.title }))}
           className={cn(
             "relative flex h-8 min-w-8 items-center justify-center gap-1 rounded-md transition-colors hover:bg-theme-raised",

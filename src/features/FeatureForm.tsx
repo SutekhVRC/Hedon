@@ -386,15 +386,17 @@ function InputProcessor() {
           label="Processor mode"
           tip="How the processor's value becomes a level, as for a parameter."
         >
-          <Select
-            name="pen_system_processing_mode"
-            className="w-auto min-w-[7.5rem]"
-            value={feature.penetration_system.pen_system_processing_mode}
-            onValueChange={(v) =>
-              handleInputProcessor("pen_system_processing_mode", v)
-            }
-            options={ProcessingModes}
-          />
+          <div data-tour="processor-mode" className="flex">
+            <Select
+              name="pen_system_processing_mode"
+              className="w-auto min-w-[7.5rem]"
+              value={feature.penetration_system.pen_system_processing_mode}
+              onValueChange={(v) =>
+                handleInputProcessor("pen_system_processing_mode", v)
+              }
+              options={ProcessingModes}
+            />
+          </div>
         </SettingsRow>
       )}
     </>
@@ -723,21 +725,23 @@ function InputFilter() {
         </>
       }
     >
-      <FreeTextOptions
-        className="max-w-[24rem] justify-end"
-        values={feature.penetration_system.pen_system_input_filter ?? []}
-        onChange={handleInputProcessor}
-        placeholder="tag"
-        transform={(s) => s.replaceAll(" ", "_")}
-        validator={{
-          // eslint-disable-next-line no-useless-escape
-          re: /^[\w\/]+$/,
-          message: "Only alphanumeric characters and slashes allowed",
-        }}
-        warnValues={unmatched}
-        warnTooltip="No zone on your current avatar has this in its name"
-        decorate={tagSlot && ((tag) => tagSlot(tag, slotProps))}
-      />
+      <div data-tour="input-filter" className="flex justify-end">
+        <FreeTextOptions
+          className="max-w-[24rem] justify-end"
+          values={feature.penetration_system.pen_system_input_filter ?? []}
+          onChange={handleInputProcessor}
+          placeholder="tag"
+          transform={(s) => s.replaceAll(" ", "_")}
+          validator={{
+            // eslint-disable-next-line no-useless-escape
+            re: /^[\w\/]+$/,
+            message: "Only alphanumeric characters and slashes allowed",
+          }}
+          warnValues={unmatched}
+          warnTooltip="No zone on your current avatar has this in its name"
+          decorate={tagSlot && ((tag) => tagSlot(tag, slotProps))}
+        />
+      </div>
     </SettingsRow>
   );
 }
