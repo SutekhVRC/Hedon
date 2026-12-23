@@ -181,7 +181,7 @@ export default function Sidebar({
           aria-expanded={!collapsed}
           {...(collapsed ? tipAttrs("Expand sidebar", { side: "right" }) : {})}
           className={cn(
-            "flex w-full items-center border-l-2 border-transparent text-left text-sm text-theme-muted transition-colors hover:bg-theme-text/[0.04] hover:text-theme-text",
+            "flex w-full items-center border-l-2 border-transparent text-left text-[15px] text-theme-muted transition-colors hover:bg-theme-text/[0.04] hover:text-theme-text",
             collapsed ? "h-9 justify-center" : "gap-2 py-1 pl-3 pr-3.5",
           )}
         >
@@ -203,7 +203,7 @@ export default function Sidebar({
 }
 
 /**
- * Power and stop, as one band carved into the sidebar (styles in
+ * Power and stop, as one darker band across the sidebar's foot (styles in
  * index.css, .control-band). Power: a ring that sweeps round and glows
  * green while on; part of it turns, amber, while reconnecting. Stop: a
  * square in a red ring; pressed, a ripple, then it glows red with ▶ until
@@ -255,6 +255,11 @@ function ControlBand({ stacked }: { stacked: boolean }) {
           <path className="glyph" d="M12 6.5v5.5" />
           <path className="glyph" d="M8.2 8.6a5.2 5.2 0 1 0 7.6 0" />
         </svg>
+        {!stacked && (
+          <span className="band-label">
+            {isReconnecting ? "Connecting" : isEnabled ? "On" : "Off"}
+          </span>
+        )}
       </button>
       <span aria-hidden="true" className="band-gap" />
       <button
@@ -296,7 +301,7 @@ function ControlBand({ stacked }: { stacked: boolean }) {
 /** The classes of a sidebar row: selected rows get a line on their left */
 function rowClass(selected: boolean, collapsed: boolean) {
   return cn(
-    "group flex w-full shrink-0 items-center border-l-2 text-left text-sm transition-colors",
+    "group flex w-full shrink-0 items-center border-l-2 text-left text-[15px] transition-colors",
     collapsed ? "h-11 justify-center" : "gap-2 py-1.5 pl-3 pr-3.5",
     selected
       ? "border-theme-primary bg-theme-primary/10 text-theme-text"

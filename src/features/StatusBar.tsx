@@ -82,21 +82,21 @@ export default function StatusBar({
     <footer
       aria-label="Status"
       className={cn(
-        "theme-panel-layer flex h-9 shrink-0 items-center gap-1 px-2",
+        "theme-panel-layer flex h-9 shrink-0 items-center gap-1.5 px-2",
         !ownFrame && "rounded-b-[9px]",
       )}
     >
+      <span className="ml-auto" />
       {/* How it's going, one stop on the first-start tour */}
-      <div data-tour="status" className="flex items-center gap-1 rounded-md">
+      <div data-tour="status" className="flex items-center gap-1.5 rounded-md">
         <SavedIcon />
-        <span className="w-2" />
         <StatusIcon item={vrchat} />
         <StatusIcon item={toysItem} />
         {extensionItems.map((item) => (
           <ExtensionStatus key={item.id} useItem={item.useItem} nav={nav} />
         ))}
       </div>
-      <span className="ml-auto" />
+      <span aria-hidden="true" className="h-4 w-px bg-theme-border/60" />
       {/* The community: the VRChat group, Discord, GitHub */}
       <ExternalLogo
         src={VrchatLogo}
@@ -109,7 +109,6 @@ export default function StatusBar({
         className="h-3.5"
       />
       <ExternalLogo src={GithubLogo} tooltip={TOOLTIP.Github} className="h-4" />
-      <span className="w-2" />
       <StatusIcon item={about} />
     </footer>
   );
@@ -156,7 +155,7 @@ function StatusIcon({ item }: { item: StatusBarItemState }) {
       </PopoverTrigger>
       <PopoverContent
         side="top"
-        align="start"
+        align="end"
         sideOffset={8}
         className="w-64 overflow-hidden rounded-xl bg-theme-raised p-0 text-xs text-theme-text shadow-theme-tooltip"
       >
