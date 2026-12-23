@@ -11,8 +11,13 @@ import type { WalkStep, Walkthrough } from "@/extensions/types";
  * (Walkthrough.next), or on a step as a way round it (WalkStep.offers).
  */
 
-const has = (selector: string) => document.querySelector(selector) != null;
-const count = (selector: string, attribute: string) =>
+// Shared with apps built on Hedon, for their own walkthroughs
+
+/** Whether the window shows something matching `selector` */
+export const has = (selector: string) =>
+  document.querySelector(selector) != null;
+/** A number an element carries in `attribute` (0 without it) */
+export const count = (selector: string, attribute: string) =>
   Number(document.querySelector(selector)?.getAttribute(attribute) ?? 0);
 
 const hedonOn = () => has('[data-tour="power"][aria-pressed="true"]');
@@ -27,7 +32,7 @@ const parameters = () => count('[data-tour="parameters"]', "data-count");
  * Done once `measure` is above what it was when `ready` first held (what it
  * counts isn't on screen before then)
  */
-function oneMore(ready: () => boolean, measure: () => number) {
+export function oneMore(ready: () => boolean, measure: () => number) {
   let before: number | null = null;
   return () => {
     if (!ready()) return false;
@@ -36,7 +41,7 @@ function oneMore(ready: () => boolean, measure: () => number) {
   };
 }
 
-const turnOn: WalkStep = {
+export const turnOn: WalkStep = {
   id: "power",
   target: "power",
   title: "Turn Hedon on",

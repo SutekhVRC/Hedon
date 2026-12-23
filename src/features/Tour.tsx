@@ -102,6 +102,8 @@ const REACH = [52, 84] as const;
 /** Room kept from the window's edges */
 const EDGE = 14;
 const CARD_WIDTH = 288;
+/** The status bar's height, kept clear by a walkthrough's card at the foot */
+const STATUS_BAR = 40;
 
 type Rect = { top: number; left: number; width: number; height: number };
 
@@ -453,7 +455,7 @@ function Guide({
   }, [stepKey]);
 
   const style = arrowStyle(stop.id);
-  const place = placeCard(lit, cardHeight, style.reach);
+  const place = placeCard(lit, cardHeight, style.reach, !blocking);
   const arrow = lit && arrowPath(lit, place, cardHeight, style);
 
   return (
@@ -602,14 +604,34 @@ type Place = { top: number; left: number; side: Side };
 
 /**
  * The card's place: beside the control where there's room (the
- * sidebar's), else above it (the status bar's), else below; in the middle
- * without one. Always inside the window.
+ * sidebar's), else above it (the status bar's), else below. Without one, in
+ * the middle, or for a walkthrough (`aside`) at the foot of the main panel,
+ * above the status bar and clear of what's being set up. Always inside
+ * the window.
  */
-function placeCard(lit: Rect | null, height: number, reach: number): Place {
+function placeCard(
+  lit: Rect | null,
+  height: number,
+  reach: number,
+  aside = false,
+): Place {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const keep = (value: number, size: number, room: number) =>
     Math.max(EDGE, Math.min(value, room - size - EDGE));
+  if (!lit && aside) {
+    // Centred under the main panel (beside the sidebar), as notifications
+    // take the bottom right corner
+    const main = document
+      .querySelector("[data-main-column]")
+      ?.getBoundingClientRect();
+    const middle = main ? main.left + main.width / 2 : w / 2;
+    return {
+      top: keep(h - height - STATUS_BAR - EDGE, height, h),
+      left: keep(middle - CARD_WIDTH / 2, CARD_WIDTH, w),
+      side: "middle",
+    };
+  }
   if (!lit)
     return {
       top: keep((h - height) / 2, height, h),
