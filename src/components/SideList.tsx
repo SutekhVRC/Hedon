@@ -8,10 +8,10 @@ import {
 } from "react";
 
 /*
- * A page's own list down its left side (Settings' sections, Graphs, Stream
- * overlay): rows as tall as the app's sidebar's, so every list reads the
- * same. The chosen row is raised, as a key; small headings in capitals
- * group rows; tools sit in a footer, under a line unless it's a bar.
+ * A page's own list down its left side (Settings' sections, Toys): rows
+ * as tall as the app's sidebar's, so every list reads the same. The
+ * chosen row is raised, as a key; small headings in capitals group rows;
+ * tools sit in a footer, under a line unless it's a bar.
  *
  * No box: the frame's colour fades from the sidebar into the page across
  * it, from the top of the window down (.side-list-fade in index.css), and
@@ -168,8 +168,11 @@ export const SideListItem = forwardRef<
       {icon && (
         <span
           className={cn(
-            "grid shrink-0 place-items-center text-theme-muted transition-colors",
-            selected && "text-theme-primary",
+            // Grey while idle, accent and all; the theme's colour when chosen
+            "grid shrink-0 place-items-center transition-colors",
+            selected
+              ? "text-theme-primary"
+              : "text-theme-muted opacity-75 [--icon-accent:var(--theme-muted)]",
           )}
         >
           {icon}

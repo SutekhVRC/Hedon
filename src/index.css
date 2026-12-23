@@ -278,32 +278,6 @@ html[data-corners="sharp"] .wordmark-badge {
       rgb(var(--theme-background) / 0) 100%
     );
   }
-  /* Under the pointer the list lights a little in the theme's accent,
-     brightest toward the page, so it's clear which part of the window
-     you're in */
-  .side-list-fade::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-    inset: 0;
-    background: linear-gradient(
-      90deg,
-      rgb(var(--theme-primary) / 0) 0%,
-      rgb(var(--theme-primary) / 0.04) 45%,
-      rgb(var(--theme-primary) / 0.08) 100%
-    );
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-  .side-list-fade:hover::after {
-    opacity: 1;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .side-list-fade::after {
-      transition: none;
-    }
-  }
   /* A page title's line: from past the page's list (--side-list-right, set
      by SideList), or the full width on a page without one */
   .page-title-line {
@@ -559,26 +533,10 @@ html[data-corners="sharp"] .wordmark-badge {
 .hedon-switch:not(:disabled):hover[data-state="unchecked"] .sw-face {
   color: rgb(var(--theme-text) / 0.85);
 }
+/* On: filled with its colour, the one look for "on" across the app */
 .hedon-switch[data-state="checked"] .sw-face {
-  background-color: rgb(var(--sw-on) / 0.18);
-  color: rgb(var(--theme-text));
-}
-/* The lamp along its foot, glowing when on (sized in the face's em) */
-.hedon-switch .sw-lamp {
-  position: absolute;
-  left: 30%;
-  right: 30%;
-  bottom: 0.45em;
-  height: 0.3em;
-  border-radius: 0.3em;
-  background: rgb(var(--theme-border));
-  transition:
-    background-color 0.2s,
-    box-shadow 0.2s;
-}
-.hedon-switch[data-state="checked"] .sw-lamp {
-  background: rgb(var(--sw-on));
-  box-shadow: 0 0 0.75em rgb(var(--sw-on) / 0.8);
+  background-color: rgb(var(--sw-on));
+  color: rgb(var(--theme-on-accent));
 }
 @media (prefers-reduced-motion: reduce) {
   .hedon-switch,
@@ -783,17 +741,14 @@ html[data-corners="sharp"] .wordmark-badge {
 }
 
 /*
- * Settings rows (src/components/SettingsPage.tsx): a faint line between
- * rows; under the pointer a row lights up, brighter toward its control,
+ * Settings rows (src/components/SettingsPage.tsx): no lines between them,
+ * room does that; under the pointer a row lights up, brighter toward its control,
  * with a line on that side, to lead the eye there. While
  * finding a setting, a section with nothing left that matches goes away
  * (unless its own name matches).
  */
 .settings-row {
   transition: background-color 0.15s;
-}
-.settings-row + .settings-row {
-  box-shadow: 0 -1px 0 rgb(var(--theme-border) / 0.4);
 }
 .settings-row:hover {
   /* Brighter toward the control, as the line on that side */

@@ -314,7 +314,10 @@ function NavRow({
         <Icon
           className={cn(
             collapsed ? "h-5 w-5" : "h-[18px] w-[18px]",
-            selected ? "text-theme-primary" : "text-theme-secondary",
+            // Grey while idle, accent and all; the theme's colour when chosen
+            selected
+              ? "text-theme-primary"
+              : "text-theme-muted opacity-75 [--icon-accent:var(--theme-muted)] group-hover:opacity-100",
           )}
         />
         {light && (

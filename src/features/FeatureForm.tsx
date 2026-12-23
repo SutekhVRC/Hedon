@@ -545,8 +545,8 @@ function Parameters() {
       tip="The avatar parameters that drive this motor. The strongest wins."
       keywords="osc avatar"
       below={
-        // Rows hang off a guide line from the icon above
-        <div className="-ml-[21px] mt-1 border-l border-theme-border pl-[18px]">
+        // Rows set in under the label, no line
+        <div className="mt-1 pl-[30px]">
           {feature.osc_parameters.map((param, paramIndex) => {
             const name = parameterName(param.parameter);
             const kind = catalog.parameters.find(

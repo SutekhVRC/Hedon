@@ -2,7 +2,9 @@ import { forwardRef, type SVGProps } from "react";
 
 /*
  * Hedon's own icons: 24 x 24 outlines in the text colour, with one
- * accent in the theme's colour. Drawn for what each thing is in Hedon
+ * accent in the theme's colour (or --icon-accent's, e.g. grey where it's
+ * idle: [--icon-accent:var(--theme-muted)]). Drawn for what each thing is
+ * in Hedon
  * Keep new ones in the same style.
  * Used like a lucide icon: <ToysIcon className="h-4 w-4" />.
  */
@@ -51,13 +53,13 @@ export function makeIcon(
           {accentLines && (
             <g
               {...STROKE}
-              stroke="rgb(var(--theme-primary))"
+              stroke="rgb(var(--icon-accent, var(--theme-primary)))"
               dangerouslySetInnerHTML={{ __html: accentLines }}
             />
           )}
           {accentFills && (
             <g
-              fill="rgb(var(--theme-primary))"
+              fill="rgb(var(--icon-accent, var(--theme-primary)))"
               dangerouslySetInnerHTML={{ __html: accentFills }}
             />
           )}

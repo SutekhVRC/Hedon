@@ -143,6 +143,8 @@ export type FeatureFormSlots = {
 /** What a slot on a toy's page is given */
 export type ToySlotProps = {
   toy: FeVCToy;
+  /** Opens the toy's settings (Toy settings, at the top of its page) */
+  openSettings: () => void;
 };
 
 /**
@@ -223,6 +225,8 @@ export type AppExtensions = {
    * key, h-7 on bg-theme-raised, e.g. where the toy's settings are kept
    */
   ToyHeader?: ComponentType<ToySlotProps>;
+  /** More rows at the end of a toy page's Toy settings */
+  ToySettingsRows?: ComponentType<ToySlotProps>;
   /** More stops on the first-start tour, before its last one */
   tourSteps?: TourStep[];
 };

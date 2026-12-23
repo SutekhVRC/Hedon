@@ -4,7 +4,7 @@ import { type CSSProperties } from "react";
 
 /*
  * The app's on/off switch: a key like the app's buttons, saying ON or OFF,
- * its lamp line lit when on. Alone it's a rounded key; inside a KeyBar it
+ * filled with its colour when on. Alone it's a rounded key; inside a KeyBar it
  * becomes one part of the bar (square, joined by the bar's dark line).
  * Sized in em (the size sets the font size), so one drawing serves every
  * size. Styles in index.css.
@@ -49,7 +49,6 @@ export default function Switch(
     >
       <span className="sw-face" aria-hidden="true">
         {props.checked ? "ON" : "OFF"}
-        <span className="sw-lamp" />
       </span>
     </SwitchPrimitive.Root>
   );

@@ -31,7 +31,7 @@ import {
   Trash2,
   WifiOff,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { LISTEN, OSC } from "../data/constants";
 import { appExtensions } from "../extensions";
@@ -70,6 +70,7 @@ export default function Toy({
 }) {
   const [selectedFeatureIndex, setSelectedFeatureIndex] = useState(0);
   const ToyHeaderSlot = appExtensions.ToyHeader;
+  const ToySettingsRowsSlot = appExtensions.ToySettingsRows;
   const live = useLiveValues();
   // The forms keep their own copy of the settings while open: when the
   // backend loads them again (e.g. after an avatar change), start the forms
@@ -92,6 +93,13 @@ export default function Toy({
   const [advancedOpen, setAdvancedOpen] = useState(
     () => config?.show_feature_advanced ?? false,
   );
+  // The page's scrolling body; opening Toy settings from elsewhere (an
+  // extension's key) brings it into view at the top
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const openSettings = () => {
+    setToySettingsOpen(true);
+    bodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const clampedIndex =
     toy.features.length === 0
@@ -187,7 +195,9 @@ export default function Toy({
                     label={featureLabel(toy.features, clampedIndex)}
                   />
                 )}
-                {ToyHeaderSlot && <ToyHeaderSlot toy={toy} />}
+                {ToyHeaderSlot && (
+                  <ToyHeaderSlot toy={toy} openSettings={openSettings} />
+                )}
                 <IconButton
                   tone="key"
                   size="sm"
@@ -205,7 +215,10 @@ export default function Toy({
           </div>
 
           {/* Sunk a little below the title and tabs, where a line was */}
-          <div className="page-sunk scrollbar min-h-0 flex-1 overflow-y-auto pr-4 [--sunk-l:0.625rem] [--sunk-r:1rem]">
+          <div
+            ref={bodyRef}
+            className="page-sunk scrollbar min-h-0 flex-1 overflow-y-auto pr-4 [--sunk-l:0.625rem] [--sunk-r:1rem]"
+          >
             {/* Up a pixel: the scroller's top edge hides the first line */}
             <div className="-mt-px pl-2.5">
               {toySettingsOpen && (
@@ -213,7 +226,17 @@ export default function Toy({
                   id="toy"
                   title="Toy settings"
                   Icon={ToySettingsIcon}
-                  body={<ToySettings toy={toy} key={reloads} />}
+                  body={
+                    <>
+                      <ToySettings toy={toy} key={reloads} />
+                      {ToySettingsRowsSlot && (
+                        <ToySettingsRowsSlot
+                          toy={toy}
+                          openSettings={openSettings}
+                        />
+                      )}
+                    </>
+                  }
                 />
               )}
               {selected ? (
@@ -417,7 +440,7 @@ function FeatureTab({
         { title: label },
       )}
       className={cn(
-        "relative flex shrink-0 items-center gap-2 whitespace-nowrap px-3 pb-2.5 pt-2 text-[13px] transition-colors",
+        "relative flex shrink-0 items-center gap-2 whitespace-nowrap px-3 pb-2.5 pt-2 text-sm transition-colors",
         selected ? "text-theme-text" : "text-theme-muted hover:text-theme-text",
       )}
     >
@@ -429,9 +452,7 @@ function FeatureTab({
         )}
       />
       {label}
-      <span className="grid h-4 min-w-4 place-items-center rounded-full bg-theme-raised px-1 text-[10px] font-semibold tabular-nums text-theme-muted">
-        {params}
-      </span>
+      <span className="text-xs tabular-nums text-theme-muted">{params}</span>
       {/* Its level, live; the selected tab's track lights up */}
       <span
         className={cn(

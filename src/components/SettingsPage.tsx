@@ -283,11 +283,9 @@ export function SettingsSection({
       aria-label={title}
       data-searching={q !== "" ? "" : undefined}
       data-title-match={titleMatch ? "" : undefined}
-      // Set apart three ways: a rail down its side (starting under its
-      // heading, so the two stay apart), room above it, and a heading in
-      // the raised keys' colour that stays at the top while its rows
-      // scroll under it
-      className="settings-section relative mt-7 scroll-mt-1 pb-1 pl-3.5 before:absolute before:bottom-1 before:left-0 before:top-[3.4rem] before:w-[3px] before:rounded-full before:bg-theme-border/70 first:mt-0"
+      // Set apart by room above it and a heading in the raised keys'
+      // colour that stays at the top while its rows scroll under it
+      className="settings-section relative mt-6 scroll-mt-1 pb-1 pl-3.5 first:mt-0"
     >
       {/* Where the section starts: once it's above the top, the heading
           is stuck there */}
@@ -296,9 +294,7 @@ export function SettingsSection({
         data-stuck={stuck.on ? "" : undefined}
         className="section-bar sticky top-0 z-[5] mb-1.5 flex items-center gap-2.5 py-2 text-base font-semibold text-theme-text"
       >
-        <span className="grid h-6 w-6 place-items-center rounded-md bg-theme-primary/15 text-theme-primary">
-          <Icon className="h-3.5 w-3.5" />
-        </span>
+        <Icon className="h-4 w-4 shrink-0 text-theme-primary" />
         {title}
         {aside && (
           <span className="ml-auto min-w-0 text-xs font-normal">{aside}</span>
@@ -403,7 +399,8 @@ export function SettingsRow({
     >
       <div className="flex min-h-8 items-center gap-3">
         <span
-          className="relative grid h-[18px] w-[18px] shrink-0 place-items-center text-theme-muted transition-colors group-hover/row:text-theme-secondary"
+          // Grey while idle, accent and all; the theme's colour on hover
+          className="relative grid h-[18px] w-[18px] shrink-0 place-items-center text-theme-muted opacity-75 transition-[color,opacity] [--icon-accent:var(--theme-muted)] group-hover/row:text-theme-text group-hover/row:opacity-100 group-hover/row:[--icon-accent:var(--theme-primary)]"
           {...(light && lightTip ? tipAttrs(lightTip) : {})}
         >
           {light && light !== "off" ? (
