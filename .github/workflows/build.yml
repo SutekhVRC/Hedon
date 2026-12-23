@@ -61,8 +61,10 @@ jobs:
         include:
           - os: windows-latest
             bundles: msi
+            system: Windows
           - os: ubuntu-latest
             bundles: deb,rpm,appimage
+            system: Linux
       fail-fast: false
 
     runs-on: ${{ matrix.os }}
@@ -99,6 +101,9 @@ jobs:
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
           args: "-b ${{ matrix.bundles }}"
+          # The system in every file's name, so people pick the right one,
+          # e.g. Hedon_0.11.13_Windows_x64.msi. latest.json follows it.
+          assetNamePattern: "[name]_[version]_${{ matrix.system }}_x64[ext]"
 
   check-updater-json:
     needs: [create-release, build-tauri]
