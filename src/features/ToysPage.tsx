@@ -82,13 +82,16 @@ function ToyList({
   };
   return (
     <SideList label="Toys" footer={<FindToys />} footerLine={false}>
-      {connected.length > 0 && <SideListHeading>Connected</SideListHeading>}
-      {connected.map(row)}
-      {saved.length > 0 && <SideListHeading>Not connected</SideListHeading>}
-      {saved.map(row)}
-      {toys.length === 0 && (
-        <div className="px-3 py-2 text-xs text-theme-muted">No toys yet</div>
-      )}
+      {/* Marked for the walkthroughs, which wait for a toy to connect */}
+      <div data-tour="toy-list" data-connected={connected.length}>
+        {connected.length > 0 && <SideListHeading>Connected</SideListHeading>}
+        {connected.map(row)}
+        {saved.length > 0 && <SideListHeading>Not connected</SideListHeading>}
+        {saved.map(row)}
+        {toys.length === 0 && (
+          <div className="px-3 py-2 text-xs text-theme-muted">No toys yet</div>
+        )}
+      </div>
     </SideList>
   );
 }

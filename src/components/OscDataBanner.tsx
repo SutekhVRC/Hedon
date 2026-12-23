@@ -1,6 +1,9 @@
 import { useCoreEventContext } from "@/context/CoreEvents";
+import { useTour } from "@/features/Tour";
+import { FIX_VRCHAT } from "@/features/walkthroughs";
 import Button from "@/layout/Button";
 import IconButton from "@/layout/IconButton";
+import KeyBar from "@/layout/KeyBar";
 import { AlertTriangle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -17,6 +20,7 @@ export default function OscDataBanner({
 }) {
   const { oscData, config } = useCoreEventContext();
   const [dismissed, setDismissed] = useState(false);
+  const { walk } = useTour();
   const notArriving = oscData === "NotArriving";
 
   // Dismissing only counts for this time
@@ -46,16 +50,27 @@ export default function OscDataBanner({
             : "If that doesn’t help, use Manual under Settings > VRChat. A firewall blocking Hedon can also cause this."}
         </div>
       </div>
-      {onOpenSettings && (
+      {/* One key bar, as the app's other paired buttons */}
+      <KeyBar className="shrink-0">
         <Button
           variant="secondary"
           size="sm"
-          onClick={onOpenSettings}
-          className="shrink-0 whitespace-nowrap"
+          onClick={() => walk(FIX_VRCHAT)}
+          className="whitespace-nowrap"
         >
-          Open Settings
+          Hold my hand
         </Button>
-      )}
+        {onOpenSettings && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onOpenSettings}
+            className="whitespace-nowrap"
+          >
+            Open Settings
+          </Button>
+        )}
+      </KeyBar>
       <IconButton tip="Dismiss" size="sm" onClick={() => setDismissed(true)}>
         <X className="h-4 w-4" />
       </IconButton>

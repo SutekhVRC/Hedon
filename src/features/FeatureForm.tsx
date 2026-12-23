@@ -366,16 +366,19 @@ function InputProcessor() {
           </>
         }
       >
-        <Segments
-          label="Processor"
-          value={system}
-          onChange={(v) => handleInputProcessor("pen_system_type", v)}
-          options={[
-            { value: "None", label: "None", tip: "No processor" },
-            { value: "Sps", label: "SPS", tip: "SPS (VRCFury)" },
-            { value: "Tps", label: "TPS", tip: "TPS (Dynamic Penetration)" },
-          ]}
-        />
+        {/* Marked for the SPS walkthrough, which waits for SPS here */}
+        <div data-tour="processor" data-value={system} className="flex">
+          <Segments
+            label="Processor"
+            value={system}
+            onChange={(v) => handleInputProcessor("pen_system_type", v)}
+            options={[
+              { value: "None", label: "None", tip: "No processor" },
+              { value: "Sps", label: "SPS", tip: "SPS (VRCFury)" },
+              { value: "Tps", label: "TPS", tip: "TPS (Dynamic Penetration)" },
+            ]}
+          />
+        </div>
       </SettingsRow>
       {system !== "None" && (
         <SettingsRow
@@ -383,15 +386,17 @@ function InputProcessor() {
           label="Processor mode"
           tip="How the processor's value becomes a level, as for a parameter."
         >
-          <Select
-            name="pen_system_processing_mode"
-            className="w-auto min-w-[7.5rem]"
-            value={feature.penetration_system.pen_system_processing_mode}
-            onValueChange={(v) =>
-              handleInputProcessor("pen_system_processing_mode", v)
-            }
-            options={ProcessingModes}
-          />
+          <div data-tour="processor-mode" className="flex">
+            <Select
+              name="pen_system_processing_mode"
+              className="w-auto min-w-[7.5rem]"
+              value={feature.penetration_system.pen_system_processing_mode}
+              onValueChange={(v) =>
+                handleInputProcessor("pen_system_processing_mode", v)
+              }
+              options={ProcessingModes}
+            />
+          </div>
         </SettingsRow>
       )}
     </>
@@ -545,8 +550,13 @@ function Parameters() {
       tip="The avatar parameters that drive this motor. The strongest wins."
       keywords="osc avatar"
       below={
-        // Rows set in under the label, no line
-        <div className="mt-1 pl-[30px]">
+        // Rows set in under the label, no line. How many there are is marked
+        // for the walkthroughs, which wait for one to be added
+        <div
+          data-tour="parameters"
+          data-count={feature.osc_parameters.length}
+          className="mt-1 pl-[30px]"
+        >
           {feature.osc_parameters.map((param, paramIndex) => {
             const name = parameterName(param.parameter);
             const kind = catalog.parameters.find(
@@ -601,15 +611,25 @@ function Parameters() {
                     </button>
                   )}
                   <LiveValue value={value} />
-                  <Select
-                    name="osc_parameter_mode"
-                    className="h-7 bg-transparent py-0 text-[13px] text-theme-muted shadow-none group-hover/param:bg-theme-text/[0.05] group-hover/param:text-theme-text group-hover/param:shadow-[inset_0_-1px_0_rgb(var(--theme-border))]"
-                    value={param.processing_mode}
-                    onValueChange={(mode) =>
-                      handleOscParamMode(mode, paramIndex)
+                  {/* The newest one's is marked for the walkthroughs */}
+                  <div
+                    data-tour={
+                      paramIndex === feature.osc_parameters.length - 1
+                        ? "parameter-mode"
+                        : undefined
                     }
-                    options={ProcessingModes}
-                  />
+                    className="grid"
+                  >
+                    <Select
+                      name="osc_parameter_mode"
+                      className="h-7 bg-transparent py-0 text-[13px] text-theme-muted shadow-none group-hover/param:bg-theme-text/[0.05] group-hover/param:text-theme-text group-hover/param:shadow-[inset_0_-1px_0_rgb(var(--theme-border))]"
+                      value={param.processing_mode}
+                      onValueChange={(mode) =>
+                        handleOscParamMode(mode, paramIndex)
+                      }
+                      options={ProcessingModes}
+                    />
+                  </div>
                   <IconButton
                     tone="danger"
                     size="sm"
@@ -628,7 +648,7 @@ function Parameters() {
             );
           })}
           {/* Adding is the last row */}
-          <div className="py-1 pr-[2.5rem]">
+          <div data-tour="add-parameter" className="py-1 pr-[2.5rem]">
             <ParameterField
               className="h-8 w-full"
               lead={<Plus className="h-3.5 w-3.5 shrink-0 text-theme-muted" />}
@@ -720,21 +740,23 @@ function InputFilter() {
         </>
       }
     >
-      <FreeTextOptions
-        className="max-w-[24rem] justify-end"
-        values={feature.penetration_system.pen_system_input_filter ?? []}
-        onChange={handleInputProcessor}
-        placeholder="tag"
-        transform={(s) => s.replaceAll(" ", "_")}
-        validator={{
-          // eslint-disable-next-line no-useless-escape
-          re: /^[\w\/]+$/,
-          message: "Only alphanumeric characters and slashes allowed",
-        }}
-        warnValues={unmatched}
-        warnTooltip="No zone on your current avatar has this in its name"
-        decorate={tagSlot && ((tag) => tagSlot(tag, slotProps))}
-      />
+      <div data-tour="input-filter" className="flex justify-end">
+        <FreeTextOptions
+          className="max-w-[24rem] justify-end"
+          values={feature.penetration_system.pen_system_input_filter ?? []}
+          onChange={handleInputProcessor}
+          placeholder="tag"
+          transform={(s) => s.replaceAll(" ", "_")}
+          validator={{
+            // eslint-disable-next-line no-useless-escape
+            re: /^[\w\/]+$/,
+            message: "Only alphanumeric characters and slashes allowed",
+          }}
+          warnValues={unmatched}
+          warnTooltip="No zone on your current avatar has this in its name"
+          decorate={tagSlot && ((tag) => tagSlot(tag, slotProps))}
+        />
+      </div>
     </SettingsRow>
   );
 }

@@ -149,36 +149,45 @@ export default function ToyConnection() {
         subTone="danger"
         keywords="bluetooth intiface phone"
       >
-        <Segments
-          label="Toy connection"
-          value={intiface ? "Intiface" : "Local"}
-          options={[
-            {
-              value: "Local",
-              label: "Bluetooth",
-              Icon: BluetoothIcon,
-              tip: "This computer's Bluetooth (and the Lovense USB dongle)",
-            },
-            {
-              value: "Intiface",
-              label: "Intiface",
-              Icon: IntifaceIcon,
-              tip: "Intiface Central, on this computer or a phone",
-            },
-          ]}
-          onChange={(choice) => {
-            if (choice === "Local") {
-              setChoosingIntiface(false);
-              if (state.connection.mode !== "Local") save({ mode: "Local" });
-            } else if (state.connection.mode !== "Intiface") {
-              // Straight back to the last address used, if there is one;
-              // otherwise saved once one is entered
-              const last = state.saved[0];
-              if (last) save({ mode: "Intiface", address: last.address });
-              else setChoosingIntiface(true);
-            }
-          }}
-        />
+        {/* Marked for the Intiface walkthrough, which waits for it to
+          connect */}
+        <div
+          data-tour="toy-connection"
+          data-value={intiface ? "Intiface" : "Local"}
+          data-light={light}
+          className="flex"
+        >
+          <Segments
+            label="Toy connection"
+            value={intiface ? "Intiface" : "Local"}
+            options={[
+              {
+                value: "Local",
+                label: "Bluetooth",
+                Icon: BluetoothIcon,
+                tip: "This computer's Bluetooth (and the Lovense USB dongle)",
+              },
+              {
+                value: "Intiface",
+                label: "Intiface",
+                Icon: IntifaceIcon,
+                tip: "Intiface Central, on this computer or a phone",
+              },
+            ]}
+            onChange={(choice) => {
+              if (choice === "Local") {
+                setChoosingIntiface(false);
+                if (state.connection.mode !== "Local") save({ mode: "Local" });
+              } else if (state.connection.mode !== "Intiface") {
+                // Straight back to the last address used, if there is one;
+                // otherwise saved once one is entered
+                const last = state.saved[0];
+                if (last) save({ mode: "Intiface", address: last.address });
+                else setChoosingIntiface(true);
+              }
+            }}
+          />
+        </div>
       </SettingsRow>
       {intiface && (
         <SettingsRow
@@ -187,20 +196,22 @@ export default function ToyConnection() {
           tip={TOOLTIP.IntifaceAddress}
           sub={choosingIntiface ? stateText : undefined}
         >
-          <AddressField
-            value={address}
-            onChange={setAddress}
-            onCommit={saveAddress}
-            onKeyDown={onKeyDown}
-            saved={savedList}
-            current={savedAddress}
-            onPick={(picked) => {
-              setAddress(picked);
-              if (picked !== savedAddress)
-                save({ mode: "Intiface", address: picked });
-            }}
-            onSaveList={saveList}
-          />
+          <div data-tour="intiface-address" className="flex">
+            <AddressField
+              value={address}
+              onChange={setAddress}
+              onCommit={saveAddress}
+              onKeyDown={onKeyDown}
+              saved={savedList}
+              current={savedAddress}
+              onPick={(picked) => {
+                setAddress(picked);
+                if (picked !== savedAddress)
+                  save({ mode: "Intiface", address: picked });
+              }}
+              onSaveList={saveList}
+            />
+          </div>
         </SettingsRow>
       )}
     </>

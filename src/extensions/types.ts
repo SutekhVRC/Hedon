@@ -206,6 +206,49 @@ export type TourStep = {
   title: string;
   /** A line or two on what it's for */
   text: string;
+  /** Walkthroughs offered on its card, to set something up step by step */
+  walkthroughs?: Walkthrough[];
+};
+
+/**
+ * A walkthrough: one step at a time, each lighting the control to use.
+ * Unlike the tour, the app stays usable meanwhile, so the user does each
+ * step themselves.
+ */
+export type Walkthrough = {
+  /** Unique among walkthroughs */
+  id: string;
+  /** Its row on a tour card, e.g. "Connect a toy" */
+  label: string;
+  /** Made as it starts, so a step can compare with how things were then */
+  steps: () => WalkStep[];
+  /** Offered on its last card, to go on with */
+  next?: Walkthrough[];
+};
+
+export type WalkStep = {
+  /** Unique within its walkthrough */
+  id: string;
+  /** The data-tour mark of the control to use (as TourStep's) */
+  target?: string;
+  /**
+   * Where in the target the arrow points, as a selector within it (e.g. one
+   * option of a choice: '[data-value="Sps"]'). The whole target is lit
+   */
+  aim?: string;
+  /** Read as the step shows, so it can depend on how things went */
+  title: string | (() => string);
+  text: string | (() => string);
+  /** Other walkthroughs offered on its card (e.g. a way round it) */
+  offers?: Walkthrough[];
+  /**
+   * Whether the step is done, checked every frame (e.g. by what the page
+   * shows). It goes on by itself once true, and is passed over if it's
+   * true already. Without one, the step has a Next button.
+   */
+  done?: () => boolean;
+  /** Passed over if true as it begins (e.g. a choice with one option) */
+  skip?: () => boolean;
 };
 
 export type AppExtensions = {
