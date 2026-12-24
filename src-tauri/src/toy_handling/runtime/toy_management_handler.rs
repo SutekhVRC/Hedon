@@ -370,6 +370,9 @@ fn start_osc(
                 // The avatar may have loaded before Hedon was listening:
                 // fill in parameters VRChat won't send again
                 tokio::spawn(async move { avatar_query.fill_now().await });
+                // Until VRChat finds Hedon, its data on the default port
+                // stands in (osc/oscquery.rs)
+                let fallback = automatic.then(|| watch.oscquery.default_port_fallback());
                 tokio::spawn(async move {
                     watch
                         .data
@@ -384,6 +387,9 @@ fn start_osc(
                         .await
                 });
                 let mut input = input.with_tap(tap_tx);
+                if let Some(fallback) = fallback {
+                    input = input.with_fallback(fallback);
+                }
                 if let Err(e) = input.run(ctx).await {
                     logerr!("OSC input stopped with an error: {}", e);
                 }

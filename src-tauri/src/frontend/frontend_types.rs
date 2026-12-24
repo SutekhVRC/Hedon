@@ -83,6 +83,9 @@ pub struct FeOscQueryStatus {
     /// Whether Hedon holds VRChat's default port (9001) so VRChat's sends
     /// there don't fail. False while another app has it.
     pub holding_default_port: bool,
+    /// VRChat's data on the default port is used, because VRChat hasn't
+    /// found Hedon (late in a long session VRChat can stop finding apps).
+    pub default_port_passed: bool,
     /// The user let go of the default port, so Hedon won't hold it until
     /// told to, or restarted.
     pub default_port_let_go: bool,

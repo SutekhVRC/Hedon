@@ -23,6 +23,11 @@ error: string | null,
  */
 holding_default_port: boolean, 
 /**
+ * VRChat's data on the default port is used, because VRChat hasn't
+ * found Hedon (late in a long session VRChat can stop finding apps).
+ */
+default_port_passed: boolean, 
+/**
  * The user let go of the default port, so Hedon won't hold it until
  * told to, or restarted.
  */

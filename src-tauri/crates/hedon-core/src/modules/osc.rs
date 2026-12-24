@@ -16,6 +16,13 @@
 //!   rather than the latest value, such as Hedon's per-toy processing.
 //!
 //! Bundles are unpacked into their messages.
+//!
+//! An input can also have a *fallback*: packets received elsewhere (raw, as
+//! they came off the wire) that stand in for its own socket until the first
+//! packet arrives there. Hedon uses it for VRChat's default port, which
+//! VRChat sends to whether or not it found Hedon: once VRChat sends to
+//! Hedon's own port, the same data would come in twice, so the fallback is
+//! dropped for good. A packet or two can come in twice at that moment.
 
 use std::io;
 use std::net::SocketAddr;
@@ -23,7 +30,7 @@ use std::net::SocketAddr;
 use async_trait::async_trait;
 use rosc::{OscMessage, OscPacket, OscType};
 use tokio::net::UdpSocket;
-use tokio::sync::mpsc::UnboundedSender;
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
 use crate::error::Result;
 use crate::event::{EventKind, Value};
@@ -41,6 +48,7 @@ const AVATAR_CHANGE_ADDR: &str = "/avatar/change";
 pub struct OscInput {
     socket: UdpSocket,
     tap: Option<UnboundedSender<OscMessage>>,
+    fallback: Option<UnboundedReceiver<Vec<u8>>>,
 }
 
 impl OscInput {
@@ -50,6 +58,7 @@ impl OscInput {
         Ok(Self {
             socket: UdpSocket::bind(addr).await?,
             tap: None,
+            fallback: None,
         })
     }
 
@@ -63,6 +72,50 @@ impl OscInput {
     pub fn with_tap(mut self, tap: UnboundedSender<OscMessage>) -> Self {
         self.tap = Some(tap);
         self
+    }
+
+    /// Also take packets from `fallback` until the first one arrives on the
+    /// socket; the receiver is then dropped (see the module docs).
+    pub fn with_fallback(mut self, fallback: UnboundedReceiver<Vec<u8>>) -> Self {
+        self.fallback = Some(fallback);
+        self
+    }
+
+    /// Whether the fallback is still in use.
+    pub fn using_fallback(&self) -> bool {
+        self.fallback.is_some()
+    }
+
+    /// The next packet, from the socket or, until the socket has had one,
+    /// the fallback. Receive errors are per packet (e.g. ICMP port
+    /// unreachable on Windows), so they're skipped.
+    async fn next_packet(&mut self, buf: &mut [u8]) -> Packet {
+        loop {
+            let from_fallback = match &mut self.fallback {
+                Some(fallback) => tokio::select! {
+                    biased;
+                    received = self.socket.recv_from(buf) => {
+                        let Ok((len, _from)) = received else { continue };
+                        // VRChat sends here now: the fallback would only
+                        // bring the same data again
+                        self.fallback = None;
+                        return Packet::Socket(len);
+                    }
+                    packet = fallback.recv() => packet,
+                },
+                None => {
+                    let Ok((len, _from)) = self.socket.recv_from(buf).await else {
+                        continue;
+                    };
+                    return Packet::Socket(len);
+                }
+            };
+            match from_fallback {
+                Some(packet) => return Packet::Fallback(packet),
+                // The sender is gone: just the socket from now on
+                None => self.fallback = None,
+            }
+        }
     }
 
     /// Handles one message. Returns `false` once the tap's receiver is gone.
@@ -111,6 +164,13 @@ pub fn format_args(args: &[OscType]) -> String {
         .join(", ")
 }
 
+/// Where [`OscInput::next_packet`] got a packet: its length in the buffer,
+/// or the fallback's own bytes.
+enum Packet {
+    Socket(usize),
+    Fallback(Vec<u8>),
+}
+
 fn flatten(packet: OscPacket, out: &mut Vec<OscMessage>) {
     match packet {
         OscPacket::Message(msg) => out.push(msg),
@@ -134,12 +194,11 @@ impl Input for OscInput {
         let mut buf = vec![0u8; rosc::decoder::MTU];
         let mut messages = Vec::new();
         loop {
-            // Receive errors are per packet (e.g. ICMP port unreachable on
-            // Windows), so keep listening.
-            let Ok((len, _from)) = self.socket.recv_from(&mut buf).await else {
-                continue;
+            let decoded = match self.next_packet(&mut buf).await {
+                Packet::Socket(len) => rosc::decoder::decode_udp(&buf[..len]).map(|(_, p)| p),
+                Packet::Fallback(bytes) => rosc::decoder::decode_udp(&bytes).map(|(_, p)| p),
             };
-            let Ok((_, packet)) = rosc::decoder::decode_udp(&buf[..len]) else {
+            let Ok(packet) = decoded else {
                 continue;
             };
             flatten(packet, &mut messages);
@@ -317,6 +376,86 @@ mod tests {
             "true (bool), \"avtr_1\" (string)"
         );
         assert_eq!(format_args(&[]), "");
+    }
+
+    fn encode(packet: &OscPacket) -> Vec<u8> {
+        rosc::encoder::encode(packet).unwrap()
+    }
+
+    #[tokio::test]
+    async fn uses_the_fallback_until_the_socket_gets_a_packet() {
+        let input = OscInput::bind("127.0.0.1:0".parse().unwrap())
+            .await
+            .unwrap();
+        let addr = input.local_addr().unwrap();
+        let (fallback_tx, fallback_rx) = mpsc::unbounded_channel();
+        let (tap_tx, mut tap) = mpsc::unbounded_channel();
+        let mut input = input.with_tap(tap_tx).with_fallback(fallback_rx);
+        assert!(input.using_fallback());
+        let ctx = InputCtx::new(
+            ModuleInstanceId::new("osc"),
+            SignalPlane::new(),
+            EventPlane::new().0,
+        );
+        tokio::spawn(async move { input.run(ctx).await });
+
+        // Only the fallback so far: its packets come through
+        fallback_tx
+            .send(encode(&message(
+                "/avatar/parameters/A",
+                vec![OscType::Float(0.1)],
+            )))
+            .unwrap();
+        assert_eq!(next_addr(&mut tap).await, "/avatar/parameters/A");
+
+        // The first packet on the socket ends the fallback
+        send(
+            addr,
+            &message("/avatar/parameters/B", vec![OscType::Float(0.2)]),
+        )
+        .await;
+        assert_eq!(next_addr(&mut tap).await, "/avatar/parameters/B");
+        timeout(Duration::from_secs(2), fallback_tx.closed())
+            .await
+            .unwrap();
+        assert!(fallback_tx
+            .send(encode(&message(
+                "/avatar/parameters/C",
+                vec![OscType::Float(0.3)]
+            )))
+            .is_err());
+
+        // The socket keeps working
+        send(
+            addr,
+            &message("/avatar/parameters/D", vec![OscType::Float(0.4)]),
+        )
+        .await;
+        assert_eq!(next_addr(&mut tap).await, "/avatar/parameters/D");
+    }
+
+    #[tokio::test]
+    async fn a_dropped_fallback_leaves_the_socket() {
+        let input = OscInput::bind("127.0.0.1:0".parse().unwrap())
+            .await
+            .unwrap();
+        let addr = input.local_addr().unwrap();
+        let (fallback_tx, fallback_rx) = mpsc::unbounded_channel::<Vec<u8>>();
+        let (tap_tx, mut tap) = mpsc::unbounded_channel();
+        let mut input = input.with_tap(tap_tx).with_fallback(fallback_rx);
+        let ctx = InputCtx::new(
+            ModuleInstanceId::new("osc"),
+            SignalPlane::new(),
+            EventPlane::new().0,
+        );
+        tokio::spawn(async move { input.run(ctx).await });
+        drop(fallback_tx);
+        send(
+            addr,
+            &message("/avatar/parameters/A", vec![OscType::Float(0.1)]),
+        )
+        .await;
+        assert_eq!(next_addr(&mut tap).await, "/avatar/parameters/A");
     }
 
     #[tokio::test]
