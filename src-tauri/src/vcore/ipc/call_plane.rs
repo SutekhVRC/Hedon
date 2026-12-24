@@ -176,6 +176,10 @@ async fn start_session(vc_lock: &mut HedonState) -> Result<(), VCFeError> {
     }
 }
 
+/// How recently data on VRChat's default port must have been used for
+/// Settings to say so. VRChat only sends what changes, so allow some quiet.
+const PASSED_WITHIN: std::time::Duration = std::time::Duration::from_secs(30);
+
 /// What OSCQuery mode is doing, for Settings > Connection.
 pub fn native_get_oscquery_status(vc_state: tauri::State<'_, VCStateMutex>) -> FeOscQueryStatus {
     let (oscquery, data) = {
@@ -188,6 +192,7 @@ pub fn native_get_oscquery_status(vc_state: tauri::State<'_, VCStateMutex>) -> F
         vrchat: status.vrchat.map(|addr| addr.to_string()),
         error: status.error,
         holding_default_port: status.holding_default_port,
+        default_port_passed: oscquery.default_port_passed_within(PASSED_WITHIN),
         default_port_let_go: oscquery.default_port_let_go(),
         data,
     }

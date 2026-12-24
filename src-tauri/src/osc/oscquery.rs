@@ -26,6 +26,13 @@
  * it doesn't arrive on Hedon's own port (data_watch.rs). If another app has 9001, it's the one listening; the task tries
  * again every few seconds in case it lets go.
  *
+ * Until VRChat finds Hedon, though, the data on 9001 is all there is: late
+ * in a long session VRChat can stop finding new OSCQuery services at all
+ * (seen 2026-12-24 on Windows, for Hedon and OVRToolkit alike). So while
+ * the session's OSC input asks for it (default_port_fallback), what arrives
+ * on 9001 is passed to it, until data arrives on Hedon's own port and the
+ * input lets go (hedon-core's OscInput::with_fallback).
+ *
  * The user can make the task let go of 9001 (Settings > VRChat connection), so
  * another app can have it. It then stays let go until the user asks for it to
  * be held again, or Hedon restarts.
@@ -42,6 +49,7 @@ use log::{info, warn};
 use parking_lot::Mutex;
 use rosc::OscPacket;
 use tokio::net::UdpSocket;
+use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use vrcoscquery::{discovery, OscQueryService};
@@ -87,7 +95,15 @@ pub struct OscQueryStatus {
     /// When VRChat's data last arrived on its default port, while held
     /// (noted at most once per NOTE_EVERY).
     pub default_port_data: Option<Instant>,
+    /// When data on the default port was last passed to the session's OSC
+    /// input, because VRChat hasn't found Hedon (noted at most once per
+    /// NOTE_EVERY).
+    pub default_port_passed: Option<Instant>,
 }
+
+/// Where data on VRChat's default port goes while VRChat hasn't found Hedon:
+/// the session's OSC input, while it asks for it.
+type Fallback = Arc<Mutex<Option<UnboundedSender<Vec<u8>>>>>;
 
 /// Runs OSCQuery mode's task. Cheap to clone; clones share the task.
 #[derive(Clone)]
@@ -96,6 +112,8 @@ pub struct OscQuery {
     task: Arc<Mutex<Option<JoinHandle<()>>>>,
     /// The user let go of VRChat's default port. Kept when the task restarts.
     let_go: Arc<watch::Sender<bool>>,
+    /// Kept when the task restarts, as the session's input outlives it.
+    fallback: Fallback,
 }
 
 impl Default for OscQuery {
@@ -104,6 +122,7 @@ impl Default for OscQuery {
             status: Arc::default(),
             task: Arc::default(),
             let_go: Arc::new(watch::channel(false).0),
+            fallback: Fallback::default(),
         }
     }
 }
@@ -124,6 +143,7 @@ impl OscQuery {
             osc_port,
             status,
             self.let_go.subscribe(),
+            self.fallback.clone(),
             diagnostics,
             catalog,
         ));
@@ -168,6 +188,31 @@ impl OscQuery {
         self.status.lock().vrchat
     }
 
+    /// What arrives on VRChat's default port from now on, while Hedon holds
+    /// it, for the session's OSC input to use until VRChat finds Hedon.
+    /// Replaces the last receiver handed out; dropping it stops the passing.
+    pub fn default_port_fallback(&self) -> UnboundedReceiver<Vec<u8>> {
+        let (tx, rx) = unbounded_channel();
+        *self.fallback.lock() = Some(tx);
+        rx
+    }
+
+    /// Whether data on VRChat's default port reached the session's OSC
+    /// input in the last `within`, because VRChat hasn't found Hedon.
+    pub fn default_port_passed_within(&self, within: Duration) -> bool {
+        let in_use = self
+            .fallback
+            .lock()
+            .as_ref()
+            .is_some_and(|tx| !tx.is_closed());
+        in_use
+            && self
+                .status
+                .lock()
+                .default_port_passed
+                .is_some_and(|at| at.elapsed() <= within)
+    }
+
     /// Whether VRChat's data arrived on its default port, while Hedon
     /// holds it, in the last `within`.
     pub fn default_port_data_within(&self, within: Duration) -> bool {
@@ -182,6 +227,7 @@ async fn run(
     osc_port: u16,
     status: Arc<Mutex<OscQueryStatus>>,
     let_go: watch::Receiver<bool>,
+    fallback: Fallback,
     diagnostics: Diagnostics,
     catalog: AvatarCatalog,
 ) {
@@ -207,7 +253,7 @@ async fn run(
     };
 
     tokio::join!(
-        hold_default_port(DEFAULT_BIND, &status, let_go, &log),
+        hold_default_port(DEFAULT_BIND, &status, let_go, &fallback, &log),
         look_for_vrchat(&catalog, &status, &log),
     );
 }
@@ -243,6 +289,7 @@ async fn hold_default_port(
     addr: SocketAddrV4,
     status: &Mutex<OscQueryStatus>,
     mut let_go: watch::Receiver<bool>,
+    fallback: &Fallback,
     log: &(impl Fn(String) + Sync),
 ) {
     loop {
@@ -267,13 +314,14 @@ async fn hold_default_port(
 
         let changed = tokio::select! {
             changed = let_go.wait_for(|let_go| *let_go) => changed.map(|_| ()),
-            _ = drain(&socket, status) => Ok(()),
+            _ = drain(&socket, status, fallback) => Ok(()),
         };
         drop(socket);
         {
             let mut status = status.lock();
             status.holding_default_port = false;
             status.default_port_data = None;
+            status.default_port_passed = None;
         }
         info!("OSCQuery: let go of {}", addr);
         log(format!(
@@ -286,10 +334,12 @@ async fn hold_default_port(
 }
 
 /// Throws away what arrives on VRChat's default port, noting when VRChat's
-/// data arrived. Never returns.
-async fn drain(socket: &UdpSocket, status: &Mutex<OscQueryStatus>) {
+/// data arrived, or passes it to `fallback` while that's taken. Never
+/// returns.
+async fn drain(socket: &UdpSocket, status: &Mutex<OscQueryStatus>, fallback: &Fallback) {
     let mut buf = [0u8; rosc::decoder::MTU];
     let mut looked: Option<Instant> = None;
+    let mut passed: Option<Instant> = None;
     loop {
         let len = match socket.recv_from(&mut buf).await {
             Ok((len, _)) => len,
@@ -299,6 +349,10 @@ async fn drain(socket: &UdpSocket, status: &Mutex<OscQueryStatus>) {
                 continue;
             }
         };
+        if pass_on(fallback, &buf[..len]) && !passed.is_some_and(|at| at.elapsed() < NOTE_EVERY) {
+            passed = Some(Instant::now());
+            status.lock().default_port_passed = passed;
+        }
         if looked.is_some_and(|at| at.elapsed() < NOTE_EVERY) {
             continue;
         }
@@ -307,6 +361,21 @@ async fn drain(socket: &UdpSocket, status: &Mutex<OscQueryStatus>) {
             status.lock().default_port_data = looked;
         }
     }
+}
+
+/// Passes `packet` to the session's OSC input, if it still wants it.
+/// Returns whether it was passed.
+fn pass_on(fallback: &Fallback, packet: &[u8]) -> bool {
+    let mut fallback = fallback.lock();
+    let Some(tx) = fallback.as_ref() else {
+        return false;
+    };
+    if tx.send(packet.to_vec()).is_ok() {
+        return true;
+    }
+    // VRChat found Hedon, or the session ended
+    *fallback = None;
+    false
 }
 
 /// Whether a packet is what VRChat sends about the avatar.
@@ -366,8 +435,8 @@ mod tests {
         let query = OscQuery::default();
         assert!(!query.default_port_data_within(Duration::from_secs(60)));
 
-        let status = query.status.clone();
-        let task = tokio::spawn(async move { drain(&held, &status).await });
+        let (status, fallback) = (query.status.clone(), query.fallback.clone());
+        let task = tokio::spawn(async move { drain(&held, &status, &fallback).await });
         let sender = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let voice = packet("/avatar/parameters/Voice");
         let noted = async {
@@ -383,6 +452,36 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_default_port_is_passed_on_while_asked_for() {
+        let held = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let addr = held.local_addr().unwrap();
+        let query = OscQuery::default();
+        let (status, fallback) = (query.status.clone(), query.fallback.clone());
+        let task = tokio::spawn(async move { drain(&held, &status, &fallback).await });
+        let sender = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let voice = packet("/avatar/parameters/Voice");
+        let wait = Duration::from_secs(2);
+
+        let mut rx = query.default_port_fallback();
+        sender.send_to(&voice, addr).await.unwrap();
+        let got = tokio::time::timeout(wait, rx.recv()).await.unwrap();
+        assert_eq!(got, Some(voice.clone()));
+        assert!(query.default_port_passed_within(Duration::from_secs(60)));
+
+        // The input let go (VRChat found Hedon): no longer passed on
+        drop(rx);
+        assert!(!query.default_port_passed_within(Duration::from_secs(60)));
+        sender.send_to(&voice, addr).await.unwrap();
+        let cleared = async {
+            while query.fallback.lock().is_some() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        };
+        tokio::time::timeout(wait, cleared).await.unwrap();
+        task.abort();
+    }
+
+    #[tokio::test]
     async fn the_default_port_is_let_go_and_held_again() {
         let free = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let SocketAddr::V4(addr) = free.local_addr().unwrap() else {
@@ -394,7 +493,7 @@ mod tests {
         query.status.lock().advertising = Some(1);
         let (status, let_go) = (query.status.clone(), query.let_go.subscribe());
         let task = tokio::spawn(async move {
-            hold_default_port(addr, &status, let_go, &|_| {}).await;
+            hold_default_port(addr, &status, let_go, &Fallback::default(), &|_| {}).await;
         });
 
         query.set_default_port_let_go(false).await;

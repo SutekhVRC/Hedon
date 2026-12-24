@@ -281,7 +281,9 @@ function OscQueryRows({
               ? {
                   Icon: StatusHeldIcon,
                   tone: "success",
-                  tip: "Held by Hedon",
+                  tip: status.default_port_passed
+                    ? "Held by Hedon. VRChat's data comes in here until VRChat finds Hedon"
+                    : "Held by Hedon",
                 }
               : status.default_port_let_go
                 ? {

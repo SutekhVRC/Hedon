@@ -2,8 +2,10 @@
  * Notices when VRChat is running but none of its OSC data reaches Hedon.
  *
  * OSCQuery can look fine (VRChat finds Hedon, Hedon finds VRChat)
- * while nothing arrives on Hedon's port, e.g. because VRChat only sends
- * to its default port. Each listening session starts a watch. Once a message
+ * while nothing arrives on Hedon's port. Data VRChat sends only to its
+ * default port counts while automatic mode holds that port, as it's passed
+ * to the session until VRChat finds Hedon (osc/oscquery.rs); with another
+ * app on it, nothing arrives. Each listening session starts a watch. Once a message
  * arrives, the state is Receiving until VRChat goes away; a VRChat that was
  * never found over OSCQuery can't be seen going away.
  *
