@@ -82,6 +82,10 @@ pub struct TargetPolicy {
     /// such as a value shown somewhere else, where scaling would change its
     /// meaning. Panic stop, arming and rate limits still apply.
     pub unscaled: bool,
+    /// The longest a command to this module may last, in place of the
+    /// caps' `max_duration_ms`, for a module that keeps its own (shorter
+    /// or longer) limits on how long it acts.
+    pub max_duration_ms: Option<u32>,
 }
 
 /// A command that has passed the safety layer.
@@ -284,6 +288,11 @@ impl SafetyLayer {
             return None;
         }
         let level = state.level_for(&target.module, level);
+        let longest = state
+            .policies
+            .get(&target.module)
+            .and_then(|p| p.max_duration_ms)
+            .unwrap_or(state.caps.max_duration_ms);
         if let Some(interval) = state
             .policies
             .get(&target.module)
@@ -299,7 +308,7 @@ impl SafetyLayer {
         }
         Some(ClampedCmd {
             level,
-            duration_ms: duration_ms.map(|d| d.min(state.caps.max_duration_ms)),
+            duration_ms: duration_ms.map(|d| d.min(longest)),
             epoch: state.epoch,
             cause: None,
             target,
@@ -396,6 +405,29 @@ mod tests {
             cause: None,
             depth,
         }
+    }
+
+    #[test]
+    fn a_module_can_have_its_own_longest_duration() {
+        let safety = SafetyLayer::default();
+        let long = ModuleInstanceId::new("long");
+        safety.set_policy(
+            long.clone(),
+            TargetPolicy {
+                max_duration_ms: Some(60_000),
+                ..TargetPolicy::default()
+            },
+        );
+        let cmd = safety
+            .clamp(PortId::new(long, "on"), 1.0, Some(90_000))
+            .unwrap();
+        assert_eq!(cmd.duration_ms(), Some(60_000));
+        // Others keep the caps' longest
+        let cmd = safety.clamp(target(), 1.0, Some(90_000)).unwrap();
+        assert_eq!(
+            cmd.duration_ms(),
+            Some(SafetyCaps::default().max_duration_ms)
+        );
     }
 
     #[test]
