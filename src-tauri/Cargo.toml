@@ -1,6 +1,6 @@
 [package]
 name = "hedon"
-version = "0.11.14"
+version = "0.11.15"
 edition = "2021"
 authors = ["SutekhVRC"]
 license = "Apache-2.0"
