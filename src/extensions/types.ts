@@ -272,4 +272,11 @@ export type AppExtensions = {
   ToySettingsRows?: ComponentType<ToySlotProps>;
   /** More stops on the first-start tour, before its last one */
   tourSteps?: TourStep[];
+  /**
+   * Stands in front of the whole app until it lets it through, e.g. terms
+   * to agree to before first use. It gets the app as `children` and shows
+   * them once it's done; the first-start tour waits until then. It fills
+   * the window itself (with its own WindowBar in Hedon's own frame).
+   */
+  Gate?: ComponentType<{ children: ReactNode }>;
 };
