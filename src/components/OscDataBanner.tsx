@@ -47,7 +47,7 @@ export default function OscDataBanner({
           &gt; OSC).{" "}
           {manual
             ? "If that doesn’t help, check that Listening in Settings > VRChat is the address VRChat sends to (127.0.0.1:9001 by default), or use Automatic."
-            : "If that doesn’t help, use Manual under Settings > VRChat. A firewall blocking Hedon can also cause this."}
+            : "If that doesn’t help, use Manual under Settings > VRChat. A firewall blocking Hedon can also cause this. After many hours, VRChat can stop finding new apps until it restarts."}
         </div>
       </div>
       {/* One key bar, as the app's other paired buttons */}

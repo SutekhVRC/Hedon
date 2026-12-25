@@ -257,7 +257,7 @@ export const FIX_VRCHAT: Walkthrough = {
       text: () =>
         vrchatArriving()
           ? "VRChat and Hedon are talking. Your toys can follow your avatar now."
-          : "A firewall blocking Hedon can cause this, or try Manual under Settings > VRChat. The FAQ in the guide has more, or ask in the Discord with your log file.",
+          : "A firewall blocking Hedon can cause this, or try Manual under Settings > VRChat. After many hours, VRChat can stop finding new apps until it restarts. The FAQ in the guide has more, or ask in the Discord with your log file.",
     },
   ],
 };
