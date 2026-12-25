@@ -186,7 +186,7 @@ export default function App() {
     else setSelection({ type: "Diagnostics" });
   }
 
-  return (
+  const app = (
     <TourProvider>
       <div
         // Hedon's own frame: the panel is the window, edge to edge. The
@@ -286,4 +286,7 @@ export default function App() {
       </div>
     </TourProvider>
   );
+  // An extension's screen in front of the app (e.g. terms to agree to)
+  const Gate = appExtensions.Gate;
+  return Gate ? <Gate>{app}</Gate> : app;
 }
