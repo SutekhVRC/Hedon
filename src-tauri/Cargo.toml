@@ -87,6 +87,9 @@ custom-protocol = [ "tauri/custom-protocol" ]
 # Linux: names the app for GTK (see main.rs). Same version Tauri's GTK uses.
 [target.'cfg(target_os = "linux")'.dependencies]
 glib = "0.18.5"
+# Clears BlueZ's leftover device entries before a scan (util/bluez.rs).
+# Already built for btleplug.
+dbus = "0.9.7"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-global-shortcut = "2"

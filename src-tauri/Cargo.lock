@@ -2418,6 +2418,7 @@ dependencies = [
  "buttplug_server_hwmgr_lovense_dongle",
  "buttplug_transport_websocket_tungstenite",
  "chrono",
+ "dbus",
  "directories",
  "dyn-clone",
  "futures",

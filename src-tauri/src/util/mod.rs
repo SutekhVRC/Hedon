@@ -1,4 +1,6 @@
 pub mod bluetooth;
+#[cfg(target_os = "linux")]
+pub mod bluez;
 pub mod errors;
 pub mod fs;
 pub mod log_file;
