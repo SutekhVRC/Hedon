@@ -1,16 +1,9 @@
 import { tipAttrs } from "@/components/HoverTips";
 import { ToySettingsIcon } from "@/components/icons";
 import { SettingsSection } from "@/components/SettingsPage";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { useCoreEventContext } from "@/context/CoreEvents";
 import { motorId, useLiveValues } from "@/hooks/useLiveValues";
 import KeyBar from "@/layout/KeyBar";
-import { copyText } from "@/lib/clipboard";
-import { errorText } from "@/lib/errors";
 import { mix } from "@/theme/color";
 import ThemeIcon from "@/theme/ThemeIcon";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -24,22 +17,15 @@ import {
   BatteryLow,
   BatteryMedium,
   BatteryWarning,
-  Copy,
   Hourglass,
-  MoreHorizontal,
   Plug,
   Trash2,
   WifiOff,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
-import { LISTEN, OSC } from "../data/constants";
+import { LISTEN } from "../data/constants";
 import { appExtensions } from "../extensions";
-import IconButton, {
-  menuItem,
-  menuItemDanger,
-  menuPanel,
-} from "../layout/IconButton";
+import IconButton from "../layout/IconButton";
 import { cn } from "../lib/utils";
 import FeatureForm from "./FeatureForm";
 import { featureIcons, featureLabel } from "./featureMeta";
@@ -205,14 +191,14 @@ export default function Toy({
                   size="sm"
                   className="flex w-auto gap-1.5 pl-2 pr-2.5 text-sm"
                   tip="Toy settings"
-                  hint="OSC data, anatomy, update rate"
+                  hint="OSC battery, anatomy, update rate"
                   pressed={toySettingsOpen}
                   onClick={() => setToySettingsOpen((o) => !o)}
                 >
                   <ToySettingsIcon className="h-4 w-4" />
                   Settings
                 </IconButton>
-                <MoreMenu key={toy.toy_name} toy={toy} onRemove={onRemove} />
+                <DeleteToy key={toy.toy_name} toy={toy} onRemove={onRemove} />
               </KeyBar>
             </div>
           </div>
@@ -306,17 +292,16 @@ function Battery({ power }: { power: ToyPower }) {
 }
 
 /**
- * The rare actions: copy the toy's OSC battery address, and (while it's
- * offline) delete it, with a second click to confirm.
+ * Deletes the toy (only while it's offline), with a second click to
+ * confirm.
  */
-function MoreMenu({
+function DeleteToy({
   toy,
   onRemove,
 }: {
   toy: FeVCToy;
   onRemove: (toy: FeVCToy) => Promise<void>;
 }) {
-  const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
 
@@ -325,18 +310,6 @@ function MoreMenu({
     const t = setTimeout(() => setConfirming(false), CONFIRM_TIMEOUT_MS);
     return () => clearTimeout(t);
   }, [confirming]);
-
-  const address = `${OSC.DATA_PREFIX}${toy.toy_name.replaceAll(" ", "_").toLowerCase()}/${toy.sub_id}/battery`;
-
-  async function copy() {
-    setOpen(false);
-    try {
-      await copyText(address);
-      toast.info(`Copied to clipboard\n${address}`);
-    } catch (e) {
-      toast.error(`Couldn't copy\n${errorText(e)}`);
-    }
-  }
 
   async function remove() {
     if (!confirming) {
@@ -347,68 +320,31 @@ function MoreMenu({
     setRemoving(true);
     await onRemove(toy);
     setRemoving(false);
-    setOpen(false);
   }
 
+  const tip = toy.toy_connected
+    ? "Only offline toys can be deleted. Turn it off or disconnect it first."
+    : confirming
+      ? "Click again to delete"
+      : "Delete toy: forget it and its saved settings. It comes back with default settings if it connects again.";
   return (
-    <Popover
-      open={open}
-      onOpenChange={(o) => {
-        setOpen(o);
-        if (!o) setConfirming(false);
-      }}
-    >
-      <PopoverTrigger asChild>
-        <IconButton
-          tip={open ? undefined : "More"}
-          aria-label="More"
-          open={open}
-          tone="key"
-          size="sm"
-          className={cn("w-8", open && "bg-theme-primary/15")}
-        >
-          <MoreHorizontal className="h-4 w-4" />
-        </IconButton>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        sideOffset={6}
-        className={cn("w-60", menuPanel)}
+    // The tip on a wrapper, so it still shows while the button is disabled
+    <span className="inline-flex" {...tipAttrs(tip)}>
+      <IconButton
+        aria-label={confirming ? "Click again to delete" : "Delete toy"}
+        tone="key"
+        size="sm"
+        disabled={toy.toy_connected || removing}
+        onClick={remove}
+        onBlur={() => setConfirming(false)}
+        className={cn(
+          "w-8 hover:text-theme-danger disabled:opacity-50",
+          confirming && "bg-theme-danger/15 text-theme-danger",
+        )}
       >
-        <button
-          type="button"
-          onClick={copy}
-          className={menuItem}
-          {...tipAttrs(address)}
-        >
-          <Copy className="h-4 w-4 text-theme-muted" />
-          Copy its OSC battery address
-        </button>
-        {/* The tip on a wrapper, so it still shows while the button is
-            disabled */}
-        <div
-          {...tipAttrs(
-            toy.toy_connected
-              ? "Only offline toys can be deleted. Turn it off or disconnect it first."
-              : "Forget this toy and delete its saved settings. It comes back with default settings if it connects again.",
-          )}
-        >
-          <button
-            type="button"
-            onClick={remove}
-            disabled={toy.toy_connected || removing}
-            className={cn(
-              menuItem,
-              menuItemDanger,
-              confirming && "bg-theme-danger/15",
-            )}
-          >
-            <Trash2 className="h-4 w-4" />
-            {confirming ? "Click again to delete" : "Delete toy"}
-          </button>
-        </div>
-      </PopoverContent>
-    </Popover>
+        <Trash2 className="h-4 w-4" />
+      </IconButton>
+    </span>
   );
 }
 

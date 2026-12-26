@@ -1,13 +1,33 @@
 import { NumberStepper } from "@/components/Controls";
 import { AnatomyIcon, OscDataIcon, UpdateRateIcon } from "@/components/icons";
 import { SettingsRow } from "@/components/SettingsPage";
+import { copyText } from "@/lib/clipboard";
+import { errorText } from "@/lib/errors";
 import type { FeVCToy } from "@bindings/FeVCToy";
+import { Copy } from "lucide-react";
 import { useEffect, useState } from "react";
-import { TOOLTIP } from "../data/constants";
+import { toast } from "sonner";
+import { OSC, TOOLTIP } from "../data/constants";
 import { ToyAnatomyArray } from "../data/stringArrayTypes";
 import { handleToyAlter } from "../hooks/useToys";
+import IconButton from "../layout/IconButton";
 import { Select } from "../layout/Select";
 import Switch from "../layout/Switch";
+
+/** The parameter the toy's battery is sent to (OSC battery) */
+function batteryAddress(toy: FeVCToy) {
+  return `${OSC.DATA_PREFIX}${toy.toy_name.replaceAll(" ", "_").toLowerCase()}/${toy.sub_id}/battery`;
+}
+
+async function copyBatteryAddress(toy: FeVCToy) {
+  const address = batteryAddress(toy);
+  try {
+    await copyText(address);
+    toast.info(`Copied to clipboard\n${address}`);
+  } catch (e) {
+    toast.error(`Couldn't copy\n${errorText(e)}`);
+  }
+}
 
 /** Toy-wide settings, as rows (the toy page's Toy settings) */
 export default function ToySettings({ toy }: { toy: FeVCToy }) {
@@ -41,10 +61,22 @@ export default function ToySettings({ toy }: { toy: FeVCToy }) {
 
   return (
     <>
-      <SettingsRow icon={OscDataIcon} label="OSC data" tip={TOOLTIP.OSC_Data}>
+      <SettingsRow
+        icon={OscDataIcon}
+        label="OSC battery"
+        tip={TOOLTIP.OSC_Data}
+      >
+        <IconButton
+          tip="Copy its OSC battery address"
+          hint={batteryAddress(toy)}
+          size="sm"
+          onClick={() => copyBatteryAddress(toy)}
+        >
+          <Copy className="h-4 w-4" />
+        </IconButton>
         <Switch
           size="small"
-          aria-label="OSC data"
+          aria-label="OSC battery"
           checked={toy.osc_data}
           onCheckedChange={(checked) =>
             handleToyAlter({ ...toy, osc_data: checked })
