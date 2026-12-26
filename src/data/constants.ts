@@ -64,7 +64,7 @@ export const TOOLTIP = {
     link: "",
   },
   OSC_Data: {
-    text: "If hedon should send OSC data to VRChat",
+    text: "Sends the toy's battery level to your avatar",
     link: "ToyOptions",
   },
   Anatomy: {
@@ -160,7 +160,7 @@ export const TOOLTIP = {
     link: "",
   },
   AdvancedToy: {
-    text: "Open the toy settings strip (OSC data, anatomy, update rate) by default when viewing a toy",
+    text: "Open the toy settings strip (OSC battery, anatomy, update rate) by default when viewing a toy",
     link: "",
   },
   PanicStop: {

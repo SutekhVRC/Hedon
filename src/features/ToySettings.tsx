@@ -41,10 +41,14 @@ export default function ToySettings({ toy }: { toy: FeVCToy }) {
 
   return (
     <>
-      <SettingsRow icon={OscDataIcon} label="OSC data" tip={TOOLTIP.OSC_Data}>
+      <SettingsRow
+        icon={OscDataIcon}
+        label="OSC battery"
+        tip={TOOLTIP.OSC_Data}
+      >
         <Switch
           size="small"
-          aria-label="OSC data"
+          aria-label="OSC battery"
           checked={toy.osc_data}
           onCheckedChange={(checked) =>
             handleToyAlter({ ...toy, osc_data: checked })

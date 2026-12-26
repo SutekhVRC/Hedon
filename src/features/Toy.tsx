@@ -205,7 +205,7 @@ export default function Toy({
                   size="sm"
                   className="flex w-auto gap-1.5 pl-2 pr-2.5 text-sm"
                   tip="Toy settings"
-                  hint="OSC data, anatomy, update rate"
+                  hint="OSC battery, anatomy, update rate"
                   pressed={toySettingsOpen}
                   onClick={() => setToySettingsOpen((o) => !o)}
                 >
