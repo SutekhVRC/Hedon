@@ -242,6 +242,8 @@ pub async fn client_event_handler(
 
                         if sod {
                             info!("Scan on disconnect is enabled.. Starting scan.");
+                            #[cfg(target_os = "linux")]
+                            crate::util::bluez::forget_unused_devices();
                             let vc_lock = hedon_state_pointer.lock();
                             if vc_lock.bp_client.is_some() && vc_lock.config.scan_on_disconnect {
                                 vc_lock.async_rt.spawn(

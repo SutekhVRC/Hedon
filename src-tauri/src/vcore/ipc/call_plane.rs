@@ -212,6 +212,8 @@ pub async fn native_set_default_port_let_go(
 pub async fn native_hedon_start_bt_scan(
     vc_state: tauri::State<'_, VCStateMutex>,
 ) -> Result<(), VCFeError> {
+    #[cfg(target_os = "linux")]
+    crate::util::bluez::forget_unused_devices();
     let vc_lock = vc_state.0.lock();
 
     if vc_lock.bp_client.is_none() {
