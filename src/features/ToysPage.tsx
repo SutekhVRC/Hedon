@@ -128,9 +128,6 @@ function FindToys() {
     useCoreEventContext();
   const seconds = config?.scan_length ?? 30;
   const left = useScanLeft(scanStartedAt, seconds);
-  // How far into the scan, so the line carries on where it was after
-  // coming back to the page
-  const elapsed = scanStartedAt == null ? 0 : Date.now() - scanStartedAt;
   const text = useTheme().theme.text;
   return (
     <button
@@ -156,25 +153,47 @@ function FindToys() {
         </span>
       )}
       {isScanning && (
-        // Mounted for each scan; back on the page, it starts as far in as
-        // the scan is
-        <span className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden">
-          <span
-            className={cn(
-              "block h-full rounded-full bg-theme-primary",
-              seconds > 0 ? "animate-scan-progress" : "w-full animate-pulse",
-            )}
-            style={
-              seconds > 0
-                ? {
-                    animationDuration: `${seconds}s`,
-                    animationDelay: `-${elapsed}ms`,
-                  }
-                : {}
-            }
-          />
-        </span>
+        <ScanLine
+          key={scanStartedAt ?? 0}
+          startedAt={scanStartedAt}
+          seconds={seconds}
+        />
       )}
     </button>
+  );
+}
+
+/**
+ * The line along the scan button's foot, mounted for each scan. Back on
+ * the page, it starts as far in as the scan is: worked out once, as
+ * changing a running animation's delay moves it on again.
+ */
+function ScanLine({
+  startedAt,
+  seconds,
+}: {
+  startedAt: number | null;
+  seconds: number;
+}) {
+  const [elapsed] = useState(() =>
+    startedAt == null ? 0 : Date.now() - startedAt,
+  );
+  return (
+    <span className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden">
+      <span
+        className={cn(
+          "block h-full rounded-full bg-theme-primary",
+          seconds > 0 ? "animate-scan-progress" : "w-full animate-pulse",
+        )}
+        style={
+          seconds > 0
+            ? {
+                animationDuration: `${seconds}s`,
+                animationDelay: `-${elapsed}ms`,
+              }
+            : {}
+        }
+      />
+    </span>
   );
 }
