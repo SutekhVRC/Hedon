@@ -3,4 +3,4 @@
 /**
  * How a value moves a stroker (see hedon-core's `modules::stroker`).
  */
-export type StrokerMotion = "Follow" | "Stroke" | "Ride";
+export type StrokerMotion = "Follow" | "Stroke" | "Rhythm";

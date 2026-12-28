@@ -33,6 +33,6 @@ swap: boolean,
  */
 idle_position?: number | null, 
 /**
- * How the SPS/TPS processor moves it. Ride: depth goes in and out.
+ * How the SPS/TPS processor moves it. Rhythm: depth goes in and out.
  */
 processor_motion: StrokerMotion, };

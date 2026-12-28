@@ -16,7 +16,7 @@
 //! - [`Motion::Follow`]: the value is the position within the zone. The toy
 //!   follows it, paced so the device keeps up, and never faster than the
 //!   fastest stroke speed.
-//! - [`Motion::Ride`]: the value is the position too, but back-and-forth
+//! - [`Motion::Rhythm`]: the value is the position too, but back-and-forth
 //!   movement is played as whole strokes in time with it, so the toy
 //!   doesn't chase every value. Slow movement is followed.
 //!
@@ -65,7 +65,7 @@ pub enum Motion {
     Follow,
     /// The value is the position; back-and-forth movement is played as
     /// whole strokes in time with it.
-    Ride,
+    Rhythm,
 }
 
 /// Per-feature stroker settings.
@@ -147,7 +147,7 @@ pub fn build(motion: Motion, settings: StrokerSettings) -> Box<dyn Processor> {
     match motion {
         Motion::Stroke => Box::new(StrokeMotion::new(settings)),
         Motion::Follow => Box::new(FollowMotion::new(settings)),
-        Motion::Ride => Box::new(RideMotion::new(settings)),
+        Motion::Rhythm => Box::new(RhythmMotion::new(settings)),
     }
 }
 
@@ -477,14 +477,14 @@ impl Processor for FollowMotion {
     }
 }
 
-/// Ride: input movement smaller than this (0 to 1) doesn't count as
+/// Rhythm: input movement smaller than this (0 to 1) doesn't count as
 /// turning around, so noise isn't taken for strokes.
-const RIDE_TURN: f64 = 0.05;
+const RHYTHM_TURN: f64 = 0.05;
 
-/// Ride: how many of the last half strokes set the tempo.
-const RIDE_AVERAGE: usize = 3;
+/// Rhythm: how many of the last half strokes set the tempo.
+const RHYTHM_AVERAGE: usize = 3;
 
-/// [`Motion::Ride`]: the value is the position, like Follow, but when it
+/// [`Motion::Rhythm`]: the value is the position, like Follow, but when it
 /// goes back and forth the toy plays whole strokes in time with it instead
 /// of chasing every value.
 ///
@@ -498,7 +498,7 @@ const RIDE_AVERAGE: usize = 3;
 /// - Until there's a rhythm (a few turns), and once the input stops turning
 ///   for a while, it follows the value as [`Motion::Follow`] does, so slow
 ///   movement, holding still and the idle position work the same.
-pub struct RideMotion {
+pub struct RhythmMotion {
     settings: StrokerSettings,
     follow: FollowMotion,
     /// Seconds since it started.
@@ -511,13 +511,13 @@ pub struct RideMotion {
     /// The last turns (time, input value), oldest first.
     turns: Vec<(f64, f64)>,
     /// Playing strokes (rather than following).
-    riding: bool,
+    in_rhythm: bool,
     /// A turn whose stroke is still to be sent (too soon after the last
     /// command).
     due: bool,
 }
 
-impl RideMotion {
+impl RhythmMotion {
     /// A rider with `settings` that hasn't sent anything yet.
     pub fn new(settings: StrokerSettings) -> Self {
         Self {
@@ -527,7 +527,7 @@ impl RideMotion {
             up: None,
             extreme: None,
             turns: Vec::new(),
-            riding: false,
+            in_rhythm: false,
             due: false,
         }
     }
@@ -540,11 +540,11 @@ impl RideMotion {
 
     /// The average half stroke, in seconds, if there are enough turns.
     fn half(&self) -> Option<f64> {
-        if self.turns.len() < RIDE_AVERAGE {
+        if self.turns.len() < RHYTHM_AVERAGE {
             return None;
         }
         let gaps: Vec<f64> = self.turns.windows(2).map(|w| w[1].0 - w[0].0).collect();
-        let last = &gaps[gaps.len().saturating_sub(RIDE_AVERAGE)..];
+        let last = &gaps[gaps.len().saturating_sub(RHYTHM_AVERAGE)..];
         Some(last.iter().sum::<f64>() / last.len() as f64)
     }
 
@@ -557,7 +557,7 @@ impl RideMotion {
         };
         match self.up {
             None => {
-                if (value - at).abs() >= RIDE_TURN {
+                if (value - at).abs() >= RHYTHM_TURN {
                     self.up = Some(value > at);
                     self.extreme = Some((value, now));
                 }
@@ -567,10 +567,10 @@ impl RideMotion {
                 if (up && value > at) || (!up && value < at) {
                     self.extreme = Some((value, now));
                     false
-                } else if (value - at).abs() >= RIDE_TURN {
+                } else if (value - at).abs() >= RHYTHM_TURN {
                     let (_, when) = self.extreme.unwrap();
                     self.turns.push((when, at));
-                    if self.turns.len() > RIDE_AVERAGE + 1 {
+                    if self.turns.len() > RHYTHM_AVERAGE + 1 {
                         self.turns.remove(0);
                     }
                     self.up = Some(!up);
@@ -592,19 +592,19 @@ impl RideMotion {
         if let Some(&(last, _)) = self.turns.last() {
             let half = self.half().unwrap_or(1.0);
             if self.now - last > (2.0 * half).clamp(0.5, 3.0) {
-                self.riding = false;
+                self.in_rhythm = false;
                 self.turns.clear();
             }
         }
 
         let Some(half) = self.half() else {
-            self.riding = false;
+            self.in_rhythm = false;
             self.due = false;
             self.follow.step(value, dt, events);
             return;
         };
         // A rhythm: strokes from here on, one at each turn
-        self.riding = true;
+        self.in_rhythm = true;
         self.follow.since += dt;
         self.due |= turned;
         if !self.due || self.follow.since < MIN_GAP {
@@ -644,9 +644,9 @@ impl RideMotion {
     }
 }
 
-impl Processor for RideMotion {
+impl Processor for RhythmMotion {
     fn kind(&self) -> String {
-        "Ride".into()
+        "Rhythm".into()
     }
 
     fn ports(&self) -> Vec<PortSpec> {
@@ -958,20 +958,20 @@ mod tests {
         assert_eq!(events[0].value, Value::Float(0.8));
     }
     #[test]
-    fn ride_follows_again_once_the_input_stops() {
-        let mut p = RideMotion::new(settings());
+    fn rhythm_follows_again_once_the_input_stops() {
+        let mut p = RhythmMotion::new(settings());
         let wave = strokes(120.0);
         let mut events = Vec::new();
         for i in 0..300 {
             p.step(wave(i as f64 * TICK), TICK, &mut events);
         }
-        assert!(p.riding, "a rhythm after three seconds");
+        assert!(p.in_rhythm, "a rhythm after three seconds");
         // Held halfway in: back to following, so it settles there
         events.clear();
         for _ in 0..200 {
             p.step(0.5, TICK, &mut events);
         }
-        assert!(!p.riding);
+        assert!(!p.in_rhythm);
         let last = commands(&events).last().unwrap().0;
         assert!(
             (last - 0.5).abs() < 1e-9,
@@ -1187,30 +1187,33 @@ mod tests {
         r
     }
 
-    /// Run with --nocapture to see how Follow and Ride compare.
+    /// Run with --nocapture to see how Follow and Rhythm compare.
     #[test]
-    fn simulated_toy_ride_strokes_without_stutter() {
+    fn simulated_toy_rhythm_strokes_without_stutter() {
         for per_minute in [40.0, 90.0, 150.0, 240.0] {
             let follow = run(Motion::Follow, per_minute, 300.0);
-            let ride = run(Motion::Ride, per_minute, 300.0);
-            assert_eq!(ride.stalls, 0.0, "{per_minute}/min");
-            assert!(ride.coverage > 0.95, "{per_minute}/min");
-            assert!(ride.lag_ms <= follow.lag_ms, "{per_minute}/min");
+            let rhythm = run(Motion::Rhythm, per_minute, 300.0);
+            assert_eq!(rhythm.stalls, 0.0, "{per_minute}/min");
+            assert!(rhythm.coverage > 0.95, "{per_minute}/min");
+            assert!(rhythm.lag_ms <= follow.lag_ms, "{per_minute}/min");
             assert!(
-                ride.per_second < follow.per_second / 1.5,
+                rhythm.per_second < follow.per_second / 1.5,
                 "{per_minute}/min"
             );
         }
     }
 
     #[test]
-    fn simulated_toy_ride_keeps_the_tempo_when_too_fast() {
+    fn simulated_toy_rhythm_keeps_the_tempo_when_too_fast() {
         // Input at twice what the toy is allowed
         let follow = run(Motion::Follow, 240.0, 120.0);
-        let ride = run(Motion::Ride, 240.0, 120.0);
-        assert!((ride.tempo - 1.0).abs() < 0.1, "{ride:?}");
+        let rhythm = run(Motion::Rhythm, 240.0, 120.0);
+        assert!((rhythm.tempo - 1.0).abs() < 0.1, "{rhythm:?}");
         // Half the stroke: what the toy's speed allows at that tempo
-        assert!(ride.coverage > 0.4 && ride.coverage < 0.65, "{ride:?}");
-        assert!(ride.error < follow.error, "{ride:?} {follow:?}");
+        assert!(
+            rhythm.coverage > 0.4 && rhythm.coverage < 0.65,
+            "{rhythm:?}"
+        );
+        assert!(rhythm.error < follow.error, "{rhythm:?} {follow:?}");
     }
 }
