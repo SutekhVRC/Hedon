@@ -65,7 +65,7 @@ const STOPS: TourStep[] = [
   {
     id: "stop",
     target: "stop",
-    title: "Stop everything",
+    title: "Panic",
     text: `Stops every toy at once, and a second click resumes them. ${PANIC_HOTKEY} and the tray menu do the same.`,
   },
   {
