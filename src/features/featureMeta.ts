@@ -23,7 +23,7 @@ export const featureIcons: Record<FeVCFeatureType, VcIcon> = {
 };
 
 /**
- * Friendly name like "Vibrator 1": numbered from 1 among features of the
+ * Friendly name like "Vibrator 1" or "Stroker 1": numbered from 1 among features of the
  * same type, so a toy with one vibrator and one rotator shows
  * "Vibrator 1" and "Rotator 1".
  */
@@ -32,5 +32,8 @@ export function featureLabel(features: FeVCToyFeature[], index: number) {
   const number = features
     .slice(0, index + 1)
     .filter((f) => f.feature_type === feature.feature_type).length;
-  return `${feature.feature_type} ${number}`;
+  // Linear features are strokers, with their own page
+  const name =
+    feature.feature_type === "Linear" ? "Stroker" : feature.feature_type;
+  return `${name} ${number}`;
 }

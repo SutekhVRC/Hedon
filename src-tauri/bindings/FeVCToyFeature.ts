@@ -9,8 +9,4 @@ export type FeVCToyFeature = { feature_enabled: boolean, feature_type: FeVCFeatu
 /**
  * Stroker settings (Linear features)
  */
-stroker: StrokerTweaks, 
-/**
- * Part of the toy's stroker: not shown
- */
-stroker_part: boolean, };
+stroker: StrokerTweaks, };

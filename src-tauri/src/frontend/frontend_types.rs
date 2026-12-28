@@ -307,9 +307,6 @@ pub struct FeVCToyFeature {
     /// Stroker settings (Linear features)
     #[serde(default)]
     pub stroker: StrokerTweaks,
-    /// Part of the toy's stroker: not shown
-    #[serde(default)]
-    pub stroker_part: bool,
 }
 
 #[derive(Debug, Deserialize, TS)]

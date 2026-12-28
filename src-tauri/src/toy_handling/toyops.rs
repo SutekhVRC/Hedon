@@ -822,7 +822,8 @@ impl ToFrontend<Vec<FeVCToyFeature>> for Vec<VCToyFeature> {
     fn to_frontend(&self) -> Self::OutputType {
         let mut fe_features = Vec::new();
 
-        self.iter().for_each(|f| {
+        // Stroker parts aren't shown: the stroker's page covers that motor
+        self.iter().filter(|f| !f.stroker_part).for_each(|f| {
             fe_features.push(FeVCToyFeature {
                 feature_enabled: f.feature_enabled,
                 feature_type: f.feature_type.to_fe(),
@@ -834,7 +835,6 @@ impl ToFrontend<Vec<FeVCToyFeature>> for Vec<VCToyFeature> {
                 smooth_enabled: f.smooth_enabled,
                 rate_enabled: f.rate_enabled,
                 stroker: f.stroker,
-                stroker_part: f.stroker_part,
             });
         });
         fe_features

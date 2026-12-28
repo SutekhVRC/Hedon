@@ -79,10 +79,6 @@ export const TOOLTIP = {
     text: "Pick which SPS sockets, plugs and touch zones drive this feature. A zone is used if its name (such as the socket's menu label) contains any of the tags. If no tags are set then all SPS interaction will be used. Tags don't apply to TPS.",
     link: "FeatureOptions",
   },
-  LinearSpeed: {
-    text: "Linear positional duration speed in milliseconds. Speed is determined by the toy itself, this is only requested speed.",
-    link: "FeatureOptions",
-  },
   FlipInput: {
     text: "Some toys use a flipped float input. Enable this if your toy seems to do the opposite motor level you were expecting.",
     link: "FeatureOptions",
