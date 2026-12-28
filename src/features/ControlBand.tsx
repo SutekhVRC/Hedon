@@ -30,7 +30,7 @@ export default function ControlBand() {
         : "Hedon is off: click to turn on";
   const stopTip = isPanicked
     ? "All toys are stopped: click to resume"
-    : `Stop all toys (${PANIC_HOTKEY})`;
+    : `Panic: stop all toys (${PANIC_HOTKEY})`;
 
   return (
     <div className="control-band">
@@ -67,7 +67,7 @@ export default function ControlBand() {
           if (isPanicked) resumeFromPanic();
           else panicStop();
         }}
-        aria-label={isPanicked ? "Resume toys" : "Stop all toys"}
+        aria-label={isPanicked ? "Resume toys" : "Panic: stop all toys"}
         data-tour="stop"
         aria-pressed={isPanicked}
         {...tipAttrs(stopTip, { side: "top" })}
@@ -91,7 +91,7 @@ export default function ControlBand() {
           />
           <path className="resume" d="M10 7.6v8.8l7-4.4z" />
         </svg>
-        <span className="band-label">{isPanicked ? "Resume" : "Stop"}</span>
+        <span className="band-label">{isPanicked ? "Resume" : "Panic"}</span>
       </button>
     </div>
   );
