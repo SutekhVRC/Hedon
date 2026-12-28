@@ -315,6 +315,43 @@ impl SafetyLayer {
         })
     }
 
+    /// Makes a stroker command for `target`: move to `position` (0 to 1)
+    /// over `duration_ms`. Refused like [`clamp`](Self::clamp) (panic,
+    /// arming, rate limit), and also at an intensity of 0.
+    ///
+    /// The position is only clamped to 0..=1, never scaled: scaling would
+    /// shift the stroke towards one end instead of making it gentler.
+    /// Instead the master intensity (and `max_level`) limit **speed**: the
+    /// move takes `duration / intensity`, so at 0.5 every stroke takes twice
+    /// as long. The duration is then capped like any command's. Unscaled
+    /// targets keep their duration.
+    pub fn clamp_stroke(
+        &self,
+        target: PortId,
+        position: f64,
+        duration_ms: u32,
+    ) -> Option<ClampedCmd> {
+        let speed = {
+            let state = self.state.lock();
+            let unscaled = state
+                .policies
+                .get(&target.module)
+                .is_some_and(|p| p.unscaled);
+            if unscaled {
+                1.0
+            } else {
+                unit(state.caps.intensity).min(unit(state.caps.max_level))
+            }
+        };
+        if speed <= 0.0 {
+            return None;
+        }
+        let slowed = (duration_ms as f64 / speed).round().min(u32::MAX as f64) as u32;
+        let mut cmd = self.clamp(target, 1.0, Some(slowed))?;
+        cmd.level = unit(position);
+        Some(cmd)
+    }
+
     /// Like [`clamp`](Self::clamp) for a command requested in response to
     /// `cause`, also refusing it if the chain of events behind it is too long.
     ///
@@ -671,6 +708,57 @@ mod tests {
                 None
             )
             .is_none());
+    }
+
+    #[test]
+    fn strokes_keep_their_position_and_slow_down() {
+        let safety = SafetyLayer::default();
+        let cmd = safety.clamp_stroke(target(), 0.9, 200).unwrap();
+        assert_eq!((cmd.level(), cmd.duration_ms()), (0.9, Some(200)));
+        // Half intensity: same position, twice as long
+        safety.set_intensity(0.5);
+        let cmd = safety.clamp_stroke(target(), 0.9, 200).unwrap();
+        assert_eq!((cmd.level(), cmd.duration_ms()), (0.9, Some(400)));
+        // The level cap slows it too, whichever is lower
+        safety.set_caps(SafetyCaps {
+            intensity: 1.0,
+            max_level: 0.25,
+            ..Default::default()
+        });
+        assert_eq!(
+            safety
+                .clamp_stroke(target(), 0.1, 200)
+                .unwrap()
+                .duration_ms(),
+            Some(800)
+        );
+        // Still capped at the longest duration
+        assert_eq!(
+            safety
+                .clamp_stroke(target(), 0.1, 5_000)
+                .unwrap()
+                .duration_ms(),
+            Some(10_000)
+        );
+        // Positions are only clamped
+        assert_eq!(
+            safety.clamp_stroke(target(), 1.7, 200).unwrap().level(),
+            1.0
+        );
+        assert_eq!(
+            safety
+                .clamp_stroke(target(), f64::NAN, 200)
+                .unwrap()
+                .level(),
+            0.0
+        );
+        // Nothing at intensity 0, or while panicked
+        safety.set_caps(SafetyCaps::default());
+        safety.set_intensity(0.0);
+        assert!(safety.clamp_stroke(target(), 0.5, 200).is_none());
+        safety.set_intensity(1.0);
+        safety.panic();
+        assert!(safety.clamp_stroke(target(), 0.5, 200).is_none());
     }
 
     #[test]
