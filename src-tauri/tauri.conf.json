@@ -21,6 +21,7 @@
     ],
     "windows": {
       "wix": {
+        "template": "wix/main.wxs",
         "bannerPath": "wix/Hedon_BANNER.bmp",
         "dialogImagePath": "wix/Hedon_Dialog.bmp",
         "upgradeCode": "cc3172be-2eae-5854-abc0-20ac43b27851",
