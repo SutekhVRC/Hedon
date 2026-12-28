@@ -1,6 +1,7 @@
 import { FeProcessingMode } from "@bindings/FeProcessingMode";
 import { FeVCToyAnatomy } from "@bindings/FeVCToyAnatomy";
 import { PenetrationSystemType } from "@bindings/PenetrationSystemType";
+import { StrokerMotion } from "@bindings/StrokerMotion";
 
 /*
 This file is a workaround because we cannot create an iterable string array from a ts_rs exported enum type
@@ -57,4 +58,10 @@ export const ProcessingModes = ["Raw", "Smooth", "Rate", "Constant"] as const;
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 type ProcessingModeIsSame = StaticAssert<
   TypesAreEqual<FeProcessingMode, (typeof ProcessingModes)[number]>
+>;
+
+export const StrokerMotions = ["Follow", "Rhythm", "Stroke"] as const;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+type StrokerMotionIsSame = StaticAssert<
+  TypesAreEqual<StrokerMotion, (typeof StrokerMotions)[number]>
 >;

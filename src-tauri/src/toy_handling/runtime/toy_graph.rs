@@ -6,6 +6,13 @@
  *   OSC parameter:    osc/<address> -> round -> mode -> levels -> motor
  *   Input processor:  input_processor -> mode -> levels -> motor
  *
+ * Strokers (Linear features) are different: each chain ends in a stroker
+ * motion (Stroke or Follow, see hedon-core's modules::stroker) that sends
+ * position commands through a stroke sink, with no mode or levels:
+ *
+ *   OSC parameter:    osc/<address> -> round -> motion => motor
+ *   Input processor:  input_processor -> motion => motor
+ *
  * - "round" rounds OSC floats to hundredths as f32, exactly as Hedon
  *   always has.
  * - "input_processor" is the feature's SPS/TPS processor (see
@@ -30,6 +37,7 @@ use hedon_core::{
     modules::{
         levels::OutputLevels,
         modes::{self, Mode, ModeSettings},
+        stroker::{self, POSITION_PORT},
     },
     EventOut, ModuleInstanceId, PortId, PortSpec, Processor, Result, Signal,
 };
@@ -37,7 +45,7 @@ use hedon_core::{
 use crate::toy_handling::{
     input_processor::InputProcessorNode,
     runtime::toy_output::feature_port_name,
-    toyops::{ProcessingMode, VCFeatureType, VCToyFeature, VCToyFeatures},
+    toyops::{ProcessingMode, StrokerMotion, VCFeatureType, VCToyFeature, VCToyFeatures},
 };
 
 /// The module id OscInput writes parameter values under.
@@ -193,19 +201,91 @@ pub fn add_feature_inputs(
     Ok(outputs)
 }
 
+/// Adds a stroker's inputs to `b` and returns each chain's position event
+/// port, for a stroke sink: the input processor (if any) and then each
+/// parameter (only the first with an address counts), each through its
+/// stroker motion. Node ids start with `prefix`.
+pub fn add_stroker_inputs(
+    b: &mut GraphBuilder,
+    prefix: &str,
+    feature: &VCToyFeature,
+) -> Result<Vec<PortId>> {
+    let osc = ModuleInstanceId::new(OSC_MODULE);
+    let settings = feature.stroker.to_core();
+    let mut outputs = Vec::new();
+    let mut add = |b: &mut GraphBuilder,
+                   chain: &str,
+                   source: PortId,
+                   round: bool,
+                   motion: StrokerMotion|
+     -> Result<()> {
+        let node = |name: &str| ModuleInstanceId::new(format!("{prefix}/{chain}/{name}"));
+        let mut upstream = source;
+        if round {
+            b.add_processor(node("round"), Box::new(OscRounding))?;
+            b.connect(upstream, PortId::new(node("round"), "in"))?;
+            upstream = PortId::new(node("round"), "out");
+        }
+        b.add_processor(node("motion"), stroker::build(motion.to_core(), settings))?;
+        b.connect(upstream, PortId::new(node("motion"), "in"))?;
+        outputs.push(PortId::new(node("motion"), POSITION_PORT));
+        Ok(())
+    };
+
+    let pen = &feature.penetration_system;
+    if let Some(processor) = pen.pen_system_type.processor(feature.feature_type) {
+        let node = ModuleInstanceId::new(format!("{prefix}/input_processor"));
+        let tags = pen.pen_system_input_filter.clone().unwrap_or_default();
+        b.add_processor(
+            node.clone(),
+            Box::new(InputProcessorNode::new(processor, tags)),
+        )?;
+        add(
+            b,
+            "input_processor",
+            PortId::new(node, "out"),
+            false,
+            feature.stroker.processor_motion,
+        )?;
+    }
+
+    let mut seen = HashSet::new();
+    for (i, param) in feature.osc_parameters.iter().enumerate() {
+        if !seen.insert(param.parameter.as_str()) {
+            continue;
+        }
+        add(
+            b,
+            &format!("param{i}"),
+            PortId::new(osc.clone(), &param.parameter),
+            true,
+            param.stroker_motion.unwrap_or_default(),
+        )?;
+    }
+    Ok(outputs)
+}
+
 /// The graph for one toy. `toy` is the toy's module id (see `toy_module_id`).
 pub fn build_toy_graph(toy: &ModuleInstanceId, features: &VCToyFeatures) -> Result<Graph> {
     let mut b = GraphBuilder::new();
 
-    for feature in features.features.iter().filter(|f| f.feature_enabled) {
+    // Stroker parts would fight the stroker for the same motor
+    for feature in features
+        .features
+        .iter()
+        .filter(|f| f.feature_enabled && !f.stroker_part)
+    {
         let motor_name = feature_port_name(feature.feature_type, feature.feature_index);
         let motor = PortId::new(toy.clone(), &motor_name);
-        let duration_ms = match feature.feature_type {
-            VCFeatureType::Linear => Some(feature.feature_levels.linear_position_speed),
-            _ => None,
-        };
-        for output in add_feature_inputs(&mut b, &format!("{toy}/{motor_name}"), feature, true)? {
-            b.add_sink(output, motor.clone(), duration_ms)?;
+        let prefix = format!("{toy}/{motor_name}");
+        if feature.feature_type == VCFeatureType::Linear {
+            for output in add_stroker_inputs(&mut b, &prefix, feature)? {
+                b.add_stroke_sink(output, motor.clone())?;
+            }
+            continue;
+        }
+        for output in add_feature_inputs(&mut b, &prefix, feature, true)? {
+            b.add_sink(output, motor.clone(), None)?;
         }
     }
 
@@ -226,6 +306,7 @@ mod tests {
         ToyParameter {
             parameter: addr.into(),
             processing_mode: mode,
+            stroker_motion: None,
         }
     }
 
@@ -346,24 +427,51 @@ mod tests {
     }
 
     #[test]
-    fn linear_gets_its_speed_and_floats_are_rounded_as_before() {
+    fn strokers_follow_inside_their_zone() {
         let mut linear = feature(
             0,
             VCFeatureType::Linear,
             vec![param(BOOP, ProcessingMode::Raw)],
         );
-        linear.feature_levels.linear_position_speed = 250;
+        linear.stroker.bottom = 0.2;
+        linear.stroker.top = 0.6;
+        linear.stroker.swap = true;
         let mut h = Harness::new(vec![linear]);
 
-        // OSC floats arrive as f32 and are rounded as f32: 0.4 becomes 0.4f32 widened
-        h.osc(BOOP, Signal::Float(0.401f32 as f64));
-        assert_eq!(
-            h.tick(),
-            vec![("Linear_0".into(), 0.4f32 as f64, Some(250))]
-        );
+        // Follow (the default): half way up the zone is 0.4, swapped is 0.6
+        h.osc(BOOP, Signal::Float(0.5));
+        let cmds = h.tick();
+        assert_eq!(cmds.len(), 1);
+        assert_eq!(cmds[0].0, "Linear_0");
+        assert!((cmds[0].1 - 0.6).abs() < 1e-6, "{}", cmds[0].1);
+        assert!(cmds[0].2.is_some());
 
         h.osc("/avatar/parameters/Other", Signal::Float(0.9));
         assert!(h.tick().is_empty());
+    }
+
+    #[test]
+    fn strokers_stroke_with_a_stroke_parameter() {
+        let mut p = param(BOOP, ProcessingMode::Raw);
+        p.stroker_motion = Some(StrokerMotion::Stroke);
+        let linear = feature(0, VCFeatureType::Linear, vec![p]);
+        let mut h = Harness::new(vec![linear]);
+
+        // Full value: up to the top in a quarter second (120 a minute)
+        h.osc(BOOP, Signal::Bool(true));
+        assert_eq!(h.tick(), vec![("Linear_0".into(), 1.0, Some(250))]);
+        let mut sent = Vec::new();
+        for _ in 0..60 {
+            sent.extend(h.tick());
+        }
+        // Then down and up again, a quarter second each
+        assert_eq!(
+            sent,
+            vec![
+                ("Linear_0".into(), 0.0, Some(250)),
+                ("Linear_0".into(), 1.0, Some(250))
+            ]
+        );
     }
 
     #[test]

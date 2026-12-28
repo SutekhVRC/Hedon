@@ -401,6 +401,13 @@ pub trait Processor: Send {
     /// over). Settings stay. Default: nothing to forget.
     fn reset(&mut self) {}
 
+    /// A command made from an event this processor emitted on `port` was
+    /// let through by the safety layer, lasting `duration_ms`, which may be
+    /// longer than the event asked for (e.g. a stroke slowed by the master
+    /// intensity). Called during the tick that emitted it, once per command.
+    /// Not called for refused commands. Default: ignore it.
+    fn command_sent(&mut self, _port: &str, _duration_ms: Option<u32>) {}
+
     /// Called once per graph tick, in topological order.
     ///
     /// `ins` and `out` are in the order of this module's signal in/out ports.

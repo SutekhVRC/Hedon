@@ -326,31 +326,49 @@ export function NumberStepper({
 }
 
 /**
- * A 0 to 1 range: one slider with two handles, marks under it,
- * and the range in a pill ("10–80%"). `onChange` follows the drag;
- * `onCommit` saves when it ends.
+ * A range: one slider with two handles, marks under it, and the range in a
+ * pill ("10–80%"). 0 to 1 shown as percent unless told otherwise.
+ * `onChange` follows the drag; `onCommit` saves when it ends.
  */
 export function RangeSlider({
   value,
   onChange,
   onCommit,
   label,
+  min = 0,
+  max = 1,
+  step = 0.01,
+  scale = 100,
+  unit = "%",
+  unitName = "percent",
+  marks = MARKS,
 }: {
   value: [number, number];
   onChange: (value: [number, number]) => void;
   onCommit: (value: [number, number]) => void;
   label: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  /** Shown values are the value times this */
+  scale?: number;
+  /** After the range in the pill */
+  unit?: string;
+  /** The unit as read out */
+  unitName?: string;
+  /** Under the slider, evenly spaced, as shown */
+  marks?: number[];
 }) {
   const thumb =
     "block h-4 w-4 rounded-full border-2 border-theme-primary bg-theme-text shadow transition-[box-shadow,transform] hover:scale-110 hover:shadow-[0_0_0_4px_rgb(var(--theme-primary)/0.2)] focus:outline-none focus-visible:shadow-[0_0_0_4px_rgb(var(--theme-primary)/0.35)]";
-  const pct = (v: number) => Math.round(v * 100);
+  const shown = (v: number) => Math.round(v * scale);
   return (
     <div className="flex items-center gap-3">
       <div className="w-[clamp(8rem,22vw,15rem)] pt-3">
         <SliderPrimitive.Root
-          min={0}
-          max={1}
-          step={0.01}
+          min={min}
+          max={max}
+          step={step}
           minStepsBetweenThumbs={0}
           value={value}
           onValueChange={(v) => onChange([v[0], v[1]])}
@@ -371,7 +389,7 @@ export function RangeSlider({
           />
         </SliderPrimitive.Root>
         <div className="mt-1 flex justify-between px-[3px] text-[10px] tabular-nums text-theme-muted">
-          {MARKS.map((m) => (
+          {marks.map((m) => (
             <span key={m}>{m}</span>
           ))}
         </div>
@@ -380,10 +398,10 @@ export function RangeSlider({
         <EditableNumber
           variant="bare"
           value={value[0]}
-          min={0}
+          min={min}
           max={value[1]}
-          step={0.01}
-          scale={100}
+          step={step}
+          scale={scale}
           onCommit={(v) => onCommit([v, value[1]])}
           label={`${label} minimum`}
         />
@@ -392,16 +410,16 @@ export function RangeSlider({
           variant="bare"
           value={value[1]}
           min={value[0]}
-          max={1}
-          step={0.01}
-          scale={100}
+          max={max}
+          step={step}
+          scale={scale}
           onCommit={(v) => onCommit([value[0], v])}
           label={`${label} maximum`}
         />
-        %
+        {unit}
       </span>
       <span className="sr-only">
-        {pct(value[0])} to {pct(value[1])} percent
+        {shown(value[0])} to {shown(value[1])} {unitName}
       </span>
     </div>
   );

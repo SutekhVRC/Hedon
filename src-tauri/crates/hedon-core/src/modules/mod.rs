@@ -4,3 +4,4 @@ pub mod buttplug;
 pub mod levels;
 pub mod modes;
 pub mod osc;
+pub mod stroker;

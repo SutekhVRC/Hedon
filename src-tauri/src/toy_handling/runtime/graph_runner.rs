@@ -281,6 +281,7 @@ mod tests {
             vec![ToyParameter {
                 parameter: "/avatar/parameters/Boop".into(),
                 processing_mode: ProcessingMode::Raw,
+                stroker_motion: None,
             }],
             0,
             VCFeatureType::Vibrator,

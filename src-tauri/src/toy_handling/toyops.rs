@@ -71,6 +71,7 @@ impl VCToy {
                 vec![ToyParameter {
                     parameter: format!("/avatar/parameters/{:?}_{}", VCFeatureType::Linear, index),
                     processing_mode: ProcessingMode::Raw,
+                    stroker_motion: Some(StrokerMotion::Follow),
                 }],
                 index,
                 VCFeatureType::Linear,
@@ -127,6 +128,7 @@ impl VCToy {
             bt_update_rate: 10,
             anatomy: VCToyAnatomy::default(),
         });
+        self.mark_stroker_parts();
         info!("Set toy config populate defaults");
         // Save toy on first time add
         if let Err(e) = self.save_toy_config() {
@@ -164,11 +166,29 @@ impl VCToy {
         conn_toy_feature_count == conf.features.features.len()
     }
 
+    /// Marks level features that drive the same motor as one of the toy's
+    /// strokers (see `VCToyFeature::stroker_part`).
+    fn mark_stroker_parts(&mut self) {
+        let layout = &self.layout;
+        for f in &mut self.parsed_toy_features.features {
+            f.stroker_part = f.feature_type != VCFeatureType::Linear
+                && f.feature_type != VCFeatureType::Rotator
+                && layout
+                    .scalars
+                    .get(f.feature_index as usize)
+                    .is_some_and(|(feature, _)| layout.linears.contains(feature));
+        }
+        if let Some(config) = self.config.as_mut() {
+            config.features = self.parsed_toy_features.clone();
+        }
+    }
+
     /// Takes the loaded config's features and settings.
     fn apply_config(&mut self, conf: &VCToyConfig) {
         self.parsed_toy_features = conf.features.clone();
         self.osc_data = conf.osc_data;
         self.bt_update_rate = conf.bt_update_rate;
+        self.mark_stroker_parts();
     }
 
     pub fn populate_toy_config(&mut self) {
@@ -341,6 +361,87 @@ impl ToFrontend<FeProcessingMode> for ProcessingMode {
 pub struct ToyParameter {
     pub parameter: String,
     pub processing_mode: ProcessingMode,
+    /// How the parameter moves a stroker (Linear features only). Missing
+    /// from settings saved before strokers had their own page.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub stroker_motion: Option<StrokerMotion>,
+}
+
+/// How a value moves a stroker (see hedon-core's `modules::stroker`).
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[ts(export)]
+pub enum StrokerMotion {
+    /// The value is the position.
+    #[default]
+    Follow,
+    /// The value is how fast it strokes.
+    Stroke,
+    /// The value is the position; back-and-forth movement is played as
+    /// whole strokes in time with it.
+    Rhythm,
+}
+
+impl StrokerMotion {
+    pub fn to_core(self) -> hedon_core::modules::stroker::Motion {
+        match self {
+            Self::Follow => hedon_core::modules::stroker::Motion::Follow,
+            Self::Stroke => hedon_core::modules::stroker::Motion::Stroke,
+            Self::Rhythm => hedon_core::modules::stroker::Motion::Rhythm,
+        }
+    }
+}
+
+/// A stroker's settings (Linear features). Every field has a default, so
+/// settings saved before these existed still load; older versions ignore
+/// them.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, TS)]
+#[serde(default)]
+#[ts(export)]
+pub struct StrokerTweaks {
+    /// Bottom of the stroke zone, 0 to 1.
+    pub bottom: f64,
+    /// Top of the stroke zone, 0 to 1.
+    pub top: f64,
+    /// Stroke: full strokes a minute at the lowest value.
+    pub slowest: f64,
+    /// Stroke: full strokes a minute at full value; Follow's top speed.
+    pub fastest: f64,
+    /// Swap top and bottom.
+    pub swap: bool,
+    /// Where it goes when the value is exactly 0, within the zone (0 to 1).
+    /// None: Stroke stops where it is, Follow goes to the bottom.
+    #[ts(optional = nullable)]
+    pub idle_position: Option<f64>,
+    /// How the SPS/TPS processor moves it. Rhythm: depth goes in and out.
+    pub processor_motion: StrokerMotion,
+}
+
+impl Default for StrokerTweaks {
+    fn default() -> Self {
+        Self {
+            bottom: 0.0,
+            top: 1.0,
+            slowest: 30.0,
+            fastest: 120.0,
+            swap: false,
+            idle_position: None,
+            processor_motion: StrokerMotion::Rhythm,
+        }
+    }
+}
+
+impl StrokerTweaks {
+    pub fn to_core(self) -> hedon_core::modules::stroker::StrokerSettings {
+        hedon_core::modules::stroker::StrokerSettings {
+            bottom: self.bottom,
+            top: self.top,
+            slowest: self.slowest,
+            fastest: self.fastest,
+            swap: self.swap,
+            idle: self.idle_position,
+        }
+    }
 }
 
 impl ToFrontend<Vec<FeToyParameter>> for Vec<ToyParameter> {
@@ -353,6 +454,7 @@ impl ToFrontend<Vec<FeToyParameter>> for Vec<ToyParameter> {
             out.push(FeToyParameter {
                 parameter: tp.parameter.clone(),
                 processing_mode: tp.processing_mode.to_frontend(),
+                stroker_motion: tp.stroker_motion,
             });
         }
 
@@ -390,6 +492,14 @@ pub struct VCToyFeature {
     pub smooth_enabled: bool,
     // Rate mode enabled (This will be removed with multi-param update)
     pub rate_enabled: bool,
+    /// Stroker settings, for Linear features
+    #[serde(default)]
+    pub stroker: StrokerTweaks,
+    /// A level output on the same motor as the toy's stroker (the Solace
+    /// Pro's built-in stroke). Hidden and not driven, so it can't fight the
+    /// stroker. Worked out when the toy connects.
+    #[serde(default)]
+    pub stroker_part: bool,
 }
 
 impl VCToyFeature {
@@ -408,6 +518,8 @@ impl VCToyFeature {
             feature_levels: LevelTweaks::default(),
             smooth_enabled: true,
             rate_enabled: false,
+            stroker: StrokerTweaks::default(),
+            stroker_part: false,
             //processor: FeatureProcessor::default(),
         }
     }
@@ -442,6 +554,7 @@ impl FromFrontend<FeVCToyFeature> for VCToyFeature {
         self.feature_levels.from_fe(frontend_type.feature_levels);
         self.smooth_enabled = frontend_type.smooth_enabled;
         self.rate_enabled = frontend_type.rate_enabled;
+        self.stroker = frontend_type.stroker;
         true
     }
 }
@@ -458,6 +571,7 @@ impl FromFrontend<Vec<FeToyParameter>> for Vec<ToyParameter> {
             self.push(ToyParameter {
                 parameter: toy_param.parameter,
                 processing_mode: toy_param.processing_mode.to_backend(),
+                stroker_motion: toy_param.stroker_motion,
             });
         }
 
@@ -477,6 +591,7 @@ impl ToFrontend<HashMap<String, FeToyParameter>> for HashMap<String, ToyParamete
                 FeToyParameter {
                     parameter: p.clone(),
                     processing_mode: tp.processing_mode.to_frontend(),
+                    stroker_motion: tp.stroker_motion,
                 },
             );
         }
@@ -711,7 +826,8 @@ impl ToFrontend<Vec<FeVCToyFeature>> for Vec<VCToyFeature> {
     fn to_frontend(&self) -> Self::OutputType {
         let mut fe_features = Vec::new();
 
-        self.iter().for_each(|f| {
+        // Stroker parts aren't shown: the stroker's page covers that motor
+        self.iter().filter(|f| !f.stroker_part).for_each(|f| {
             fe_features.push(FeVCToyFeature {
                 feature_enabled: f.feature_enabled,
                 feature_type: f.feature_type.to_fe(),
@@ -722,6 +838,7 @@ impl ToFrontend<Vec<FeVCToyFeature>> for Vec<VCToyFeature> {
                 feature_levels: f.feature_levels.to_fe(),
                 smooth_enabled: f.smooth_enabled,
                 rate_enabled: f.rate_enabled,
+                stroker: f.stroker,
             });
         });
         fe_features

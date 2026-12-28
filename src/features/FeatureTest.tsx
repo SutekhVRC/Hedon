@@ -114,7 +114,9 @@ function TestPanel({
         <div>
           <div className="font-semibold text-theme-text">Test {label}</div>
           <div className="text-xs text-theme-muted">
-            {TOOLTIP.Simulate.text}
+            {feature.feature_type === "Linear"
+              ? "Strokes the zone at this speed."
+              : TOOLTIP.Simulate.text}
           </div>
         </div>
         <Switch
@@ -144,7 +146,9 @@ function TestPanel({
           scale={100}
           disabled={!simulateEnabled}
           onCommit={(v) => simulateOnValueChange(v)}
-          label="Test power"
+          label={
+            feature.feature_type === "Linear" ? "Test speed" : "Test power"
+          }
         />
       </div>
       <div className="text-xs text-theme-muted">

@@ -71,6 +71,8 @@ struct SinkSpec {
     from: PortId,
     target: PortId,
     duration_ms: Option<u32>,
+    /// Event sinks only: a stroker sink (see `add_stroke_sink`).
+    stroke: bool,
 }
 
 /// Builds a [`Graph`]: add processors, wire them, add sinks, then
@@ -220,6 +222,7 @@ impl GraphBuilder {
             from,
             target,
             duration_ms,
+            stroke: false,
         });
         Ok(())
     }
@@ -249,7 +252,24 @@ impl GraphBuilder {
             from,
             target,
             duration_ms,
+            stroke: false,
         });
+        Ok(())
+    }
+
+    /// Sends each event the node emits on its event port `from` to the
+    /// stroker `target` as a position command: the event's `Float` value is
+    /// the position and its duration how long the move takes (events
+    /// without both send nothing). Unlike [`add_event_sink`](Self::add_event_sink),
+    /// commands go through [`SafetyLayer::clamp_stroke`], so the master
+    /// intensity slows the move instead of shifting the position. The node
+    /// hears how long each move really takes through
+    /// [`Processor::command_sent`]. See [`crate::modules::stroker`].
+    pub fn add_stroke_sink(&mut self, from: PortId, target: PortId) -> Result<()> {
+        self.add_event_sink(from, target, None)?;
+        if let Some(sink) = self.event_sinks.last_mut() {
+            sink.stroke = true;
+        }
         Ok(())
     }
 
@@ -378,6 +398,7 @@ impl GraphBuilder {
                 port: sink.from.port,
                 target: sink.target,
                 duration_ms: sink.duration_ms,
+                stroke: sink.stroke,
             })
             .collect();
         let mut event_wires = Vec::new();
@@ -451,6 +472,8 @@ struct EventSink {
     port: Arc<str>,
     target: PortId,
     duration_ms: Option<u32>,
+    /// Position commands for a stroker (see `add_stroke_sink`).
+    stroke: bool,
 }
 
 /// The level an event sink sends for an event's value, if any.
@@ -570,7 +593,19 @@ impl Graph {
                     // Refused (panic, not armed, rate limit): dropped, never
                     // replayed
                     let duration_ms = sink.duration_ms.or(lasts);
-                    if let Some(cmd) = safety.clamp(sink.target.clone(), level, duration_ms) {
+                    let cmd = if sink.stroke {
+                        // A position needs a Float and a duration
+                        match (&value, duration_ms) {
+                            (Value::Float(_), Some(ms)) => {
+                                safety.clamp_stroke(sink.target.clone(), level, ms)
+                            }
+                            _ => None,
+                        }
+                    } else {
+                        safety.clamp(sink.target.clone(), level, duration_ms)
+                    };
+                    if let Some(cmd) = cmd {
+                        node.processor.command_sent(&event.port, cmd.duration_ms());
                         cmds.push(cmd.with_cause(id));
                     }
                 }
@@ -1559,6 +1594,46 @@ mod tests {
         assert!(g.tick(&signals, 0.01, &safety, &events).is_empty());
         assert!(safety.arm(id("dev")));
         assert_eq!(g.tick(&signals, 0.01, &safety, &events).len(), 1);
+    }
+
+    #[test]
+    fn stroke_sinks_slow_moves_and_tell_the_node() {
+        use crate::modules::stroker::{self, Motion, StrokerSettings, POSITION_PORT};
+        let mut b = GraphBuilder::new();
+        b.add_processor(
+            id("stroke"),
+            stroker::build(Motion::Stroke, StrokerSettings::default()),
+        )
+        .unwrap();
+        b.connect(port("osc", "in"), port("stroke", "in")).unwrap();
+        b.add_stroke_sink(port("stroke", POSITION_PORT), port("toy", "Linear_0"))
+            .unwrap();
+        let mut g = b.build().unwrap();
+        let signals = SignalPlane::new();
+        let events = EventPlane::new().0;
+        let safety = SafetyLayer::default();
+        safety.set_intensity(0.5);
+        // Full speed, 120 a minute: a half stroke is 250 ms
+        signals.write(&port("osc", "in"), Signal::Float(1.0));
+        let cmds = g.tick(&signals, 0.01, &safety, &events);
+        assert_eq!(cmds.len(), 1);
+        // The position is kept, the move takes twice as long
+        assert_eq!(cmds[0].level(), 1.0);
+        assert_eq!(cmds[0].duration_ms(), Some(500));
+        // The node waits for the slower move before turning round
+        let mut next = None;
+        for t in 1..100 {
+            if !g.tick(&signals, 0.01, &safety, &events).is_empty() {
+                next = Some(t);
+                break;
+            }
+        }
+        assert_eq!(next, Some(50));
+        // Intensity 0: strokers don't move at all
+        safety.set_intensity(0.0);
+        for _ in 0..100 {
+            assert!(g.tick(&signals, 0.01, &safety, &events).is_empty());
+        }
     }
 
     #[test]

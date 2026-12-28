@@ -20,8 +20,8 @@ import SetupWarning from "@/components/SetupWarning";
 import { FreeTextOptions } from "@/components/ui/FreeTextOptions";
 import { useAvatarCatalog, useFeatureCheck } from "@/context/AvatarCatalog";
 import { useCoreEventContext } from "@/context/CoreEvents";
-import { ProcessingModes } from "@/data/stringArrayTypes";
-import type { LiveValues } from "@/hooks/useLiveValues";
+import { ProcessingModes, StrokerMotions } from "@/data/stringArrayTypes";
+import { motorId, type LiveValues } from "@/hooks/useLiveValues";
 import IconButton from "@/layout/IconButton";
 import { Select } from "@/layout/Select";
 import Switch from "@/layout/Switch";
@@ -31,6 +31,9 @@ import { FeLevelTweaks } from "@bindings/FeLevelTweaks";
 import { FeProcessingMode } from "@bindings/FeProcessingMode";
 import { FeVCToy } from "@bindings/FeVCToy";
 import type { FeVCToyFeature } from "@bindings/FeVCToyFeature";
+import type { StrokerMotion } from "@bindings/StrokerMotion";
+import type { StrokerTweaks } from "@bindings/StrokerTweaks";
+import * as SliderPrimitive from "@radix-ui/react-slider";
 import { DebouncedFunc, debounce } from "lodash";
 import { Check, ChevronRight, Info, Plus, X } from "lucide-react";
 import {
@@ -207,36 +210,64 @@ export default function FeatureForm({
         title="Output"
         Icon={ToysIcon}
         body={
-          <>
-            <Range />
-            {feature.feature_type == "Linear" && <Linear />}
-            <button
-              type="button"
-              onClick={() => onAdvancedOpenChange(!advancedOpen)}
-              aria-expanded={advancedOpen}
-              className="group -mx-2.5 flex w-[calc(100%+1.25rem)] items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-theme-muted transition-colors hover:text-theme-text"
-            >
-              <ChevronRight
-                className={cn(
-                  "h-4 w-4 transition-transform duration-200",
-                  advancedOpen && "rotate-90",
-                )}
+          isStroker(feature) ? (
+            <StrokerOutput
+              position={live.motors.get(motorId(toy, feature))}
+              advancedOpen={advancedOpen}
+              onAdvancedOpenChange={onAdvancedOpenChange}
+            />
+          ) : (
+            <>
+              <Range />
+              <MoreButton
+                open={advancedOpen}
+                onOpenChange={onAdvancedOpenChange}
               />
-              More
-            </button>
-            {advancedOpen && (
-              <>
-                <Idle />
-                <FlipInput />
-                {tweakSliders.has("Smooth") && <Smooth />}
-                {tweakSliders.has("Rate") && <Rate />}
-                {tweakSliders.has("Constant") && <Constant />}
-              </>
-            )}
-          </>
+              {advancedOpen && (
+                <>
+                  <Idle />
+                  <FlipInput />
+                  {tweakSliders.has("Smooth") && <Smooth />}
+                  {tweakSliders.has("Rate") && <Rate />}
+                  {tweakSliders.has("Constant") && <Constant />}
+                </>
+              )}
+            </>
+          )
         }
       />
     </FeatureFormContext.Provider>
+  );
+}
+
+/** Linear features are strokers: they get the stroker page */
+function isStroker(feature: FeVCToyFeature) {
+  return feature.feature_type === "Linear";
+}
+
+/** Opens and closes the advanced rows */
+function MoreButton({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpenChange(!open)}
+      aria-expanded={open}
+      className="group -mx-2.5 flex w-[calc(100%+1.25rem)] items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-theme-muted transition-colors hover:text-theme-text"
+    >
+      <ChevronRight
+        className={cn(
+          "h-4 w-4 transition-transform duration-200",
+          open && "rotate-90",
+        )}
+      />
+      More
+    </button>
   );
 }
 
@@ -380,7 +411,33 @@ function InputProcessor() {
           />
         </div>
       </SettingsRow>
-      {system !== "None" && (
+      {system !== "None" && isStroker(feature) && (
+        <SettingsRow
+          icon={SmoothingIcon}
+          label="Processor mode"
+          tip="How depth moves the stroker. Follow goes where it is, Rhythm plays strokes in time with it, Stroke strokes faster the deeper."
+        >
+          <div data-tour="processor-mode" className="flex">
+            <Select
+              name="processor_motion"
+              className="w-auto min-w-[7.5rem]"
+              value={feature.stroker.processor_motion}
+              onValueChange={(v) =>
+                setToyFeature((f) => {
+                  const newF = {
+                    ...f,
+                    stroker: { ...f.stroker, processor_motion: v },
+                  };
+                  handleFeatureAlter(newF);
+                  return newF;
+                })
+              }
+              options={StrokerMotions}
+            />
+          </div>
+        </SettingsRow>
+      )}
+      {system !== "None" && !isStroker(feature) && (
         <SettingsRow
           icon={SmoothingIcon}
           label="Processor mode"
@@ -402,6 +459,10 @@ function InputProcessor() {
     </>
   );
 }
+
+/** A parameter row's mode menu: quiet until the row is under the pointer */
+const PARAM_MODE_CLASS =
+  "h-7 bg-transparent py-0 text-[13px] text-theme-muted shadow-none group-hover/param:bg-theme-text/[0.05] group-hover/param:text-theme-text group-hover/param:shadow-[inset_0_-1px_0_rgb(var(--theme-border))]";
 
 function Parameters() {
   const {
@@ -446,7 +507,11 @@ function Parameters() {
         ...f,
         osc_parameters: [
           ...f.osc_parameters,
-          { parameter: address, processing_mode: "Raw" as const },
+          {
+            parameter: address,
+            processing_mode: "Raw" as const,
+            ...(isStroker(f) && { stroker_motion: "Follow" as const }),
+          },
         ],
       };
       handleFeatureAlter(newF);
@@ -478,6 +543,19 @@ function Parameters() {
         ...f,
         osc_parameters: newParams,
       };
+      handleFeatureAlter(newF);
+      return newF;
+    });
+  }
+
+  function handleStrokerMotion(motion: StrokerMotion, paramIndex: number) {
+    setToyFeature((f) => {
+      const newParams = [...f.osc_parameters];
+      newParams[paramIndex] = {
+        ...newParams[paramIndex],
+        stroker_motion: motion,
+      };
+      const newF = { ...f, osc_parameters: newParams };
       handleFeatureAlter(newF);
       return newF;
     });
@@ -620,15 +698,27 @@ function Parameters() {
                     }
                     className="grid"
                   >
-                    <Select
-                      name="osc_parameter_mode"
-                      className="h-7 bg-transparent py-0 text-[13px] text-theme-muted shadow-none group-hover/param:bg-theme-text/[0.05] group-hover/param:text-theme-text group-hover/param:shadow-[inset_0_-1px_0_rgb(var(--theme-border))]"
-                      value={param.processing_mode}
-                      onValueChange={(mode) =>
-                        handleOscParamMode(mode, paramIndex)
-                      }
-                      options={ProcessingModes}
-                    />
+                    {isStroker(feature) ? (
+                      <Select
+                        name="osc_parameter_motion"
+                        className={PARAM_MODE_CLASS}
+                        value={param.stroker_motion ?? "Follow"}
+                        onValueChange={(motion) =>
+                          handleStrokerMotion(motion, paramIndex)
+                        }
+                        options={StrokerMotions}
+                      />
+                    ) : (
+                      <Select
+                        name="osc_parameter_mode"
+                        className={PARAM_MODE_CLASS}
+                        value={param.processing_mode}
+                        onValueChange={(mode) =>
+                          handleOscParamMode(mode, paramIndex)
+                        }
+                        options={ProcessingModes}
+                      />
+                    )}
                   </div>
                   <IconButton
                     tone="danger"
@@ -757,27 +847,6 @@ function InputFilter() {
           decorate={tagSlot && ((tag) => tagSlot(tag, slotProps))}
         />
       </div>
-    </SettingsRow>
-  );
-}
-
-function Linear() {
-  const { feature, commitLevels } = useFeatureFormContext();
-  return (
-    <SettingsRow
-      icon={LinearSpeedIcon}
-      label="Linear speed"
-      tip={TOOLTIP.LinearSpeed}
-    >
-      <NumberStepper
-        label="Linear speed"
-        value={feature.feature_levels.linear_position_speed}
-        min={10}
-        max={1000}
-        step={1}
-        nudge={10}
-        onCommit={(v) => commitLevels({ linear_position_speed: v })}
-      />
     </SettingsRow>
   );
 }
@@ -929,5 +998,190 @@ function Constant() {
         onCommit={(v) => commitLevels({ constant_level: v })}
       />
     </SettingsRow>
+  );
+}
+
+/** The stroker's Output section: zone, speed and the rail beside them */
+function StrokerOutput({
+  position,
+  advancedOpen,
+  onAdvancedOpenChange,
+}: {
+  /** Where the toy was last sent, as the device sees it */
+  position: number | undefined;
+  advancedOpen: boolean;
+  onAdvancedOpenChange: (open: boolean) => void;
+}) {
+  const { feature, setToyFeature, handleFeatureAlter } =
+    useFeatureFormContext();
+  const st = feature.stroker;
+
+  /** Follows a drag without saving */
+  function preview(update: Partial<StrokerTweaks>) {
+    setToyFeature((f) => ({ ...f, stroker: { ...f.stroker, ...update } }));
+  }
+
+  /** Sets and saves */
+  function commit(update: Partial<StrokerTweaks>) {
+    setToyFeature((f) => {
+      const newF = { ...f, stroker: { ...f.stroker, ...update } };
+      handleFeatureAlter(newF);
+      return newF;
+    });
+  }
+
+  const idleOn = st.idle_position != null;
+  return (
+    <div className="flex gap-6">
+      <div className="min-w-0 flex-1">
+        <SettingsRow
+          icon={RangeIcon}
+          label="Stroke zone"
+          tip="How far it strokes: the bottom and top of its movement."
+          keywords="range length"
+        >
+          <RangeSlider
+            label="Stroke zone"
+            value={[st.bottom, st.top]}
+            onChange={([bottom, top]) => preview({ bottom, top })}
+            onCommit={([bottom, top]) => commit({ bottom, top })}
+          />
+        </SettingsRow>
+        <SettingsRow
+          icon={LinearSpeedIcon}
+          label="Stroke speed"
+          tip="Strokes a minute. Stroke goes from the slowest to the fastest as the value rises. Follow never moves faster than the fastest."
+          keywords="slowest fastest"
+        >
+          <RangeSlider
+            label="Stroke speed"
+            min={5}
+            max={300}
+            step={5}
+            scale={1}
+            unit="/min"
+            unitName="strokes a minute"
+            marks={[5, 150, 300]}
+            value={[st.slowest, st.fastest]}
+            onChange={([slowest, fastest]) => preview({ slowest, fastest })}
+            onCommit={([slowest, fastest]) => commit({ slowest, fastest })}
+          />
+        </SettingsRow>
+        <MoreButton open={advancedOpen} onOpenChange={onAdvancedOpenChange} />
+        {advancedOpen && (
+          <>
+            <SettingsRow
+              icon={FlipInputIcon}
+              label="Swap top and bottom"
+              tip="For a toy mounted the other way up."
+            >
+              <Switch
+                size="small"
+                aria-label="Swap top and bottom"
+                checked={st.swap}
+                onCheckedChange={(swap) => commit({ swap })}
+              />
+            </SettingsRow>
+            <SettingsRow
+              icon={IdleSpeedIcon}
+              label="Idle position"
+              tip="Where it goes when nothing drives it, within the zone. Off: it stays where it stopped."
+            >
+              <div className="flex items-center gap-3">
+                {idleOn && (
+                  <NumberStepper
+                    label="Idle position"
+                    value={st.idle_position ?? 0}
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    nudge={0.05}
+                    scale={100}
+                    suffix="%"
+                    onCommit={(v) => commit({ idle_position: v })}
+                  />
+                )}
+                <Switch
+                  size="small"
+                  aria-label="Idle position on"
+                  checked={idleOn}
+                  onCheckedChange={(on) =>
+                    commit({ idle_position: on ? 0 : null })
+                  }
+                />
+              </div>
+            </SettingsRow>
+          </>
+        )}
+      </div>
+      <StrokeRail
+        bottom={st.bottom}
+        top={st.top}
+        position={
+          position === undefined ? undefined : st.swap ? 1 - position : position
+        }
+        onChange={([bottom, top]) => preview({ bottom, top })}
+        onCommit={([bottom, top]) => commit({ bottom, top })}
+      />
+    </div>
+  );
+}
+
+/**
+ * The stroke zone upright, as the toy moves: drag its two handles to set
+ * the zone, and a dot shows where the toy was last sent.
+ */
+function StrokeRail({
+  bottom,
+  top,
+  position,
+  onChange,
+  onCommit,
+}: {
+  bottom: number;
+  top: number;
+  /** 0 at the bottom, 1 at the top; none while nothing was sent */
+  position: number | undefined;
+  onChange: (value: [number, number]) => void;
+  onCommit: (value: [number, number]) => void;
+}) {
+  const thumb =
+    "block h-2.5 w-9 rounded-full border-2 border-theme-primary bg-theme-text shadow transition-[box-shadow,transform] hover:scale-110 hover:shadow-[0_0_0_4px_rgb(var(--theme-primary)/0.2)] focus:outline-none focus-visible:shadow-[0_0_0_4px_rgb(var(--theme-primary)/0.35)]";
+  return (
+    <div
+      className="flex shrink-0 flex-col items-center gap-2 py-2 text-[10px] font-semibold uppercase tracking-wider text-theme-muted"
+      {...tipAttrs("The stroke zone. The dot is where the toy is heading.")}
+    >
+      <span>Top</span>
+      <SliderPrimitive.Root
+        orientation="vertical"
+        min={0}
+        max={1}
+        step={0.01}
+        minStepsBetweenThumbs={0}
+        value={[bottom, top]}
+        onValueChange={(v) => onChange([v[0], v[1]])}
+        onValueCommit={(v) => onCommit([v[0], v[1]])}
+        aria-label="Stroke zone"
+        className="relative flex h-44 w-10 cursor-ns-resize touch-none select-none flex-col items-center"
+      >
+        <SliderPrimitive.Track className="relative w-2.5 grow overflow-hidden rounded-full bg-theme-border">
+          <SliderPrimitive.Range className="absolute w-full rounded-full bg-theme-primary/45" />
+        </SliderPrimitive.Track>
+        {position !== undefined && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 h-3.5 w-3.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-theme-primary shadow-[0_0_10px_rgb(var(--theme-primary)/0.8)] transition-[bottom] duration-150"
+            style={{ bottom: `${Math.min(1, Math.max(0, position)) * 100}%` }}
+          />
+        )}
+        <SliderPrimitive.Thumb
+          aria-label="Stroke zone bottom"
+          className={thumb}
+        />
+        <SliderPrimitive.Thumb aria-label="Stroke zone top" className={thumb} />
+      </SliderPrimitive.Root>
+      <span>Bottom</span>
+    </div>
   );
 }

@@ -73,7 +73,8 @@ pub fn toy_actuators(toy: &VCToy) -> Vec<(String, ActuatorSpec)> {
                 port,
                 ActuatorSpec {
                     actuator,
-                    flip: f.flip_input_float,
+                    // Strokers swap top and bottom themselves
+                    flip: f.flip_input_float && f.feature_type != VCFeatureType::Linear,
                 },
             ))
         })
