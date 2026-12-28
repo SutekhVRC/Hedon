@@ -53,6 +53,17 @@ const FOLLOW_DEADBAND: f64 = 0.01;
 /// seconds, so the toy doesn't trail far behind.
 const FOLLOW_MAX_LAG: f64 = 0.25;
 
+/// Follow: the shortest gap between its commands, in seconds. Toys are
+/// sent the newest command at their update rate, 10 a second by default,
+/// so sending more often only drops commands.
+const FOLLOW_GAP: f64 = 0.1;
+
+/// Follow: each move takes this much longer than the gap to the next
+/// command, so the toy is still moving when that command arrives instead
+/// of stopping and starting (stutter). A new command takes over from
+/// where the toy is.
+const FOLLOW_OVERLAP: f64 = 1.5;
+
 /// Zones narrower than this hold still at their bottom instead of stroking.
 const MIN_ZONE: f64 = 0.01;
 
@@ -391,10 +402,11 @@ impl Processor for StrokeMotion {
 /// the top, `false` the bottom).
 ///
 /// - A command goes out once the position has moved, no sooner than
-///   [`MIN_GAP`] after the last one.
-/// - Each move takes as long as the input took to get there (up to
-///   [`FOLLOW_MAX_LAG`]), so steady movement comes out smooth, but no less
-///   than the fastest stroke speed allows for the distance.
+///   [`FOLLOW_GAP`] after the last one.
+/// - Each move takes a little longer than the input took to get there
+///   (see [`FOLLOW_OVERLAP`], up to [`FOLLOW_MAX_LAG`]), so steady
+///   movement comes out smooth, but no less than the fastest stroke speed
+///   allows for the distance.
 pub struct FollowMotion {
     settings: StrokerSettings,
     /// The last position sent, in zone positions.
@@ -440,8 +452,7 @@ impl FollowMotion {
         let (_, fastest) = self.settings.speeds();
         let max_speed = (fastest * 2.0 / 60.0) * zone.max(MIN_ZONE);
         let distance = self.sent.map_or(0.0, |s| (to - s).abs());
-        let seconds = self
-            .since
+        let seconds = (self.since.max(FOLLOW_GAP) * FOLLOW_OVERLAP)
             .min(FOLLOW_MAX_LAG)
             .max(distance / max_speed)
             .max(MIN_GAP);
@@ -899,9 +910,10 @@ mod tests {
         for pair in sent.windows(2) {
             assert!(pair[1].0 - pair[0].0 >= MIN_GAP - 1e-9);
         }
-        // Steady movement: each move takes about the time since the last
+        // Steady movement: each move outlasts the gap to the next command
+        // the toy can get, so it never stops in between
         for (_, _, secs) in &sent[1..] {
-            assert!((MIN_GAP..0.08).contains(secs), "{secs}");
+            assert!((secs - FOLLOW_GAP * FOLLOW_OVERLAP).abs() < 1e-6, "{secs}");
         }
     }
 
@@ -995,6 +1007,12 @@ mod tests {
         seed: u64,
         last_arrival: f64,
         pending: std::collections::VecDeque<(f64, f64, f64)>,
+        /// As the app sends: only the newest command waits in a slot,
+        /// taken this often (the toy's update rate, 10 a second by
+        /// default). `None` sends each command straight away.
+        drain: Option<f64>,
+        slot: Option<(f64, f64)>,
+        next_drain: f64,
     }
 
     impl SimToy {
@@ -1010,6 +1028,9 @@ mod tests {
                 seed: 12345,
                 last_arrival: 0.0,
                 pending: Default::default(),
+                drain: Some(0.1),
+                slot: None,
+                next_drain: 0.0,
             }
         }
 
@@ -1019,6 +1040,14 @@ mod tests {
         }
 
         fn send(&mut self, position: f64, seconds: f64) {
+            if self.drain.is_some() {
+                self.slot = Some((position, seconds));
+            } else {
+                self.deliver(position, seconds);
+            }
+        }
+
+        fn deliver(&mut self, position: f64, seconds: f64) {
             let delay = self.delay + self.jitter * self.random();
             let arrive = (self.now + delay).max(self.last_arrival);
             self.last_arrival = arrive;
@@ -1027,6 +1056,14 @@ mod tests {
 
         fn advance(&mut self, dt: f64) {
             self.now += dt;
+            if let Some(every) = self.drain {
+                if self.now >= self.next_drain {
+                    self.next_drain += every;
+                    if let Some((to, seconds)) = self.slot.take() {
+                        self.deliver(to, seconds);
+                    }
+                }
+            }
             while self.pending.front().is_some_and(|c| c.0 <= self.now) {
                 let (_, to, seconds) = self.pending.pop_front().unwrap();
                 self.target = to;
@@ -1116,11 +1153,15 @@ mod tests {
             real.iter().cloned().fold(f64::MIN, f64::max),
         );
         let mid = |p: f64| p > lo + (hi - lo) * 0.15 && p < hi - (hi - lo) * 0.15;
-        let stalled = (1..real.len())
+        // Stutter: the toy nearly stops mid-stroke while the input (as far
+        // behind as the toy is, smoothed over 100 ms) keeps moving
+        let w = 5;
+        let stalled = (best + w..real.len().min(ideal.len() + best - w))
             .filter(|&i| {
-                (real[i] - real[i - 1]).abs() < 1e-4
-                    && (ideal[i] - ideal[i - 1]).abs() > 1e-3
-                    && mid(real[i])
+                let j = i - best;
+                let input_speed = (ideal[j + w] - ideal[j - w]).abs() / (2 * w) as f64 / TICK;
+                let toy_speed = (real[i] - real[i - 1]).abs() / TICK;
+                input_speed > 0.2 * input_range && toy_speed < 0.3 * input_speed && mid(real[i])
             })
             .count();
         Report {
@@ -1185,6 +1226,20 @@ mod tests {
             format!("{motion:?}"), r.lag_ms, r.error, r.coverage, r.tempo, r.stalls, r.per_second
         );
         r
+    }
+
+    /// Slow strokes, which Rhythm follows too: the toy is sent the newest
+    /// command 10 times a second, and still never stops and starts.
+    #[test]
+    fn simulated_toy_follow_moves_without_stutter() {
+        for per_minute in [10.0, 20.0, 40.0, 90.0] {
+            let follow = run(Motion::Follow, per_minute, 300.0);
+            let rhythm = run(Motion::Rhythm, per_minute, 300.0);
+            let most = if per_minute < 60.0 { 0.02 } else { 0.05 };
+            assert!(follow.stalls < most, "{per_minute}/min {follow:?}");
+            assert!(rhythm.stalls < 0.02, "{per_minute}/min {rhythm:?}");
+            assert!(follow.coverage > 0.95, "{per_minute}/min {follow:?}");
+        }
     }
 
     /// Run with --nocapture to see how Follow and Rhythm compare.

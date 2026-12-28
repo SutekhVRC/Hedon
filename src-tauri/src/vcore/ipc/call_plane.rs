@@ -648,7 +648,7 @@ pub fn native_simulate_device_feature(
     .clone();
 
     // Need to filter between ScalarCmd's and non ScalarCmd's
-    for feature in toy.parsed_toy_features.features {
+    for feature in toy.parsed_toy_features.features.clone() {
         // Check that feature index and feature type are the same.
         // Have to do this due to feature type separation between FE and BE. And buttplug IO mixing scalar rotator and normal rotator commands.
         // Could make this a bit simpler by creating ScalarTYPE types and converting their names in the frontend.
@@ -665,7 +665,15 @@ pub fn native_simulate_device_feature(
                     if stop {
                         debug!("Stopping stroker test.");
                         stop_stroke_test(toy_id, feature.feature_index);
-                        vc_lock.async_rt.spawn(handle_clone.stop());
+                        // The test moved the toy without its graph knowing:
+                        // once it has stopped, a fresh graph sends it where
+                        // its input says (e.g. the idle position)
+                        let tx = vc_lock.tme_send_tx.clone();
+                        let toy = toy.clone();
+                        vc_lock.async_rt.spawn(async move {
+                            let _ = handle_clone.stop().await;
+                            let _ = tx.send(ToyManagementEvent::Tu(ToyUpdate::AlterToy(toy)));
+                        });
                     } else {
                         stroke_test(
                             &vc_lock.async_rt,
