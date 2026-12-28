@@ -1,7 +1,7 @@
 import { errorText } from "@/lib/errors";
 import { FeVCToyFeature } from "@bindings/FeVCToyFeature";
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { INVOKE } from "../data/constants";
 import { useUpdateEffect } from "./useUpdateEffect";
@@ -12,6 +12,12 @@ export default function useSimulate(
 ) {
   const [simulateEnabled, setSimulateEnabled] = useState(false);
   const [level, setLevel] = useState(0.5);
+  // The toy's details come again whenever anything about it changes (its
+  // battery, a setting), each time as a new object. Only a different toy or
+  // motor starts the test over; the rest reads the newest details.
+  const latest = useRef(feature);
+  latest.current = feature;
+  const idle = feature.feature_levels.idle_level;
 
   function toggleSimulate() {
     setSimulateEnabled((b) => !b);
@@ -22,7 +28,7 @@ export default function useSimulate(
   }
 
   function simulateOnValueCommit() {
-    if (feature.feature_levels.idle_level == 0) {
+    if (latest.current.feature_levels.idle_level == 0) {
       invokeSimulation(level);
     }
   }
@@ -30,15 +36,17 @@ export default function useSimulate(
   useEffect(() => {
     setSimulateEnabled(false);
     setLevel(0.5);
+    // Stopping goes to this motor, even once another one is showing
+    const shown = latest.current;
     return () => {
-      if (feature.feature_levels.idle_level == 0) {
-        invokeSimulation(0, true);
+      if (shown.feature_levels.idle_level == 0) {
+        invokeSimulation(0, true, shown);
       }
     };
-  }, [toyId, feature]);
+  }, [toyId, feature.feature_index, feature.feature_type, idle > 0]);
 
   useUpdateEffect(() => {
-    if (feature.feature_levels.idle_level == 0) {
+    if (latest.current.feature_levels.idle_level == 0) {
       if (simulateEnabled) invokeSimulation(level);
       else invokeSimulation(0, true);
     }
@@ -47,13 +55,14 @@ export default function useSimulate(
   async function invokeSimulation(
     floatLevel: number,
     isEnableDisable: boolean = false,
+    target: FeVCToyFeature = latest.current,
   ) {
     if (toyId == null) return;
     try {
       await invoke(INVOKE.SIMULATE_TOY_FEATURE, {
         toyId,
-        featureIndex: feature.feature_index,
-        featureType: feature.feature_type,
+        featureIndex: target.feature_index,
+        featureType: target.feature_type,
         floatLevel,
         stop: isEnableDisable,
       });
@@ -62,7 +71,7 @@ export default function useSimulate(
     }
   }
 
-  if (toyId == null || feature.feature_levels.idle_level > 0)
+  if (toyId == null || idle > 0)
     return {
       simulateEnabled: null,
       simulateLevel: null,
