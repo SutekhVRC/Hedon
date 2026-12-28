@@ -2,10 +2,11 @@
 //! strokers, toys that move to a position over a given time (The Handy,
 //! the Lovense Solace Pro).
 //!
-//! Each motion is a [`Processor`] with a signal input `in` and an event
-//! output `position`. Every command is an event whose value is the position
-//! (0 to 1, as the device sees it) and whose duration is how long the move
-//! should take. Wire `position` to the toy with
+//! Each motion is a [`Processor`] with a signal input `in`, an event
+//! output `position` and a signal output `out`. Every command is an event
+//! on `position` whose value is the position (0 to 1, as the device sees
+//! it) and whose duration is how long the move should take. `out` is the
+//! last position sent, for anything that wants to show or reuse it. Wire `position` to the toy with
 //! [`add_stroke_sink`](crate::GraphBuilder::add_stroke_sink), so the safety
 //! layer limits **speed** instead of shrinking the position (see
 //! [`SafetyLayer::clamp_stroke`](crate::SafetyLayer::clamp_stroke)).
@@ -154,8 +155,24 @@ fn unit(value: f64) -> f64 {
 fn ports() -> Vec<PortSpec> {
     vec![
         PortSpec::signal_in("in"),
+        PortSpec::signal_out("out"),
         PortSpec::event_out(POSITION_PORT),
     ]
+}
+
+/// Writes the last position among `events` (if any) to `out`, the
+/// processor's signal output.
+fn write_last(events: &[EventOut], out: &mut [Option<Signal>]) {
+    let last = events
+        .iter()
+        .rev()
+        .find_map(|e| match (&*e.port, &e.value) {
+            (POSITION_PORT, Value::Float(p)) => Some(*p),
+            _ => None,
+        });
+    if let (Some(p), Some(slot)) = (last, out.first_mut()) {
+        *slot = Some(Signal::Float(p));
+    }
 }
 
 /// A position command, as an event.
@@ -329,10 +346,11 @@ impl Processor for StrokeMotion {
         &mut self,
         ins: &[Signal],
         dt: f32,
-        _: &mut [Option<Signal>],
+        out: &mut [Option<Signal>],
         events: &mut Vec<EventOut>,
     ) {
         self.step(ins[0].as_level(), dt as f64, events);
+        write_last(events, out);
     }
 
     fn command_sent(&mut self, port: &str, duration_ms: Option<u32>) {
@@ -428,10 +446,11 @@ impl Processor for FollowMotion {
         &mut self,
         ins: &[Signal],
         dt: f32,
-        _: &mut [Option<Signal>],
+        out: &mut [Option<Signal>],
         events: &mut Vec<EventOut>,
     ) {
         self.step(ins[0].as_level(), dt as f64, events);
+        write_last(events, out);
     }
 
     fn reset(&mut self) {
@@ -686,12 +705,15 @@ mod tests {
     fn processors_emit_on_the_position_port() {
         let mut p = build(Motion::Stroke, settings());
         let mut events = Vec::new();
-        p.tick(&[Signal::Bool(true)], 0.01, &mut [], &mut events);
+        let mut out = [None];
+        p.tick(&[Signal::Bool(true)], 0.01, &mut out, &mut events);
         assert_eq!(events.len(), 1);
         assert_eq!(&*events[0].port, POSITION_PORT);
+        // The last position sent is the signal output too
+        assert_eq!(out, [Some(Signal::Float(0.8))]);
         let mut p = build(Motion::Follow, settings());
         events.clear();
-        p.tick(&[Signal::Bool(true)], 0.01, &mut [], &mut events);
+        p.tick(&[Signal::Bool(true)], 0.01, &mut [None], &mut events);
         assert_eq!(events[0].value, Value::Float(0.8));
     }
 }
