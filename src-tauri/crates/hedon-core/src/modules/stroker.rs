@@ -16,6 +16,9 @@
 //! - [`Motion::Follow`]: the value is the position within the zone. The toy
 //!   follows it, paced so the device keeps up, and never faster than the
 //!   fastest stroke speed.
+//! - [`Motion::Ride`]: the value is the position too, but back-and-forth
+//!   movement is played as whole strokes in time with it, so the toy
+//!   doesn't chase every value. Slow movement is followed.
 //!
 //! Positions are worked out in the zone between `bottom` and `top`; Swap top
 //! and bottom is applied last, to what the device is sent.
@@ -60,6 +63,9 @@ pub enum Motion {
     Stroke,
     /// The value is the position.
     Follow,
+    /// The value is the position; back-and-forth movement is played as
+    /// whole strokes in time with it.
+    Ride,
 }
 
 /// Per-feature stroker settings.
@@ -141,6 +147,7 @@ pub fn build(motion: Motion, settings: StrokerSettings) -> Box<dyn Processor> {
     match motion {
         Motion::Stroke => Box::new(StrokeMotion::new(settings)),
         Motion::Follow => Box::new(FollowMotion::new(settings)),
+        Motion::Ride => Box::new(RideMotion::new(settings)),
     }
 }
 
@@ -470,6 +477,199 @@ impl Processor for FollowMotion {
     }
 }
 
+/// Ride: input movement smaller than this (0 to 1) doesn't count as
+/// turning around, so noise isn't taken for strokes.
+const RIDE_TURN: f64 = 0.05;
+
+/// Ride: how many of the last half strokes set the tempo.
+const RIDE_AVERAGE: usize = 3;
+
+/// [`Motion::Ride`]: the value is the position, like Follow, but when it
+/// goes back and forth the toy plays whole strokes in time with it instead
+/// of chasing every value.
+///
+/// - Each time the input turns around, one command sends the toy to the
+///   far end of the stroke (where the input turned last time on that side),
+///   timed to the tempo of the last few half strokes. About two commands a
+///   stroke, so Bluetooth hiccups shift the rhythm a little instead of
+///   making the toy stutter.
+/// - Too fast for the toy's fastest speed: it keeps the tempo and strokes
+///   shorter, around the middle.
+/// - Until there's a rhythm (a few turns), and once the input stops turning
+///   for a while, it follows the value as [`Motion::Follow`] does, so slow
+///   movement, holding still and the idle position work the same.
+pub struct RideMotion {
+    settings: StrokerSettings,
+    follow: FollowMotion,
+    /// Seconds since it started.
+    now: f64,
+    /// Which way the input is going, once it has moved enough to tell.
+    up: Option<bool>,
+    /// Where it started (before a direction is known), else the furthest
+    /// point since the last turn, and when it got there.
+    extreme: Option<(f64, f64)>,
+    /// The last turns (time, input value), oldest first.
+    turns: Vec<(f64, f64)>,
+    /// Playing strokes (rather than following).
+    riding: bool,
+    /// A turn whose stroke is still to be sent (too soon after the last
+    /// command).
+    due: bool,
+}
+
+impl RideMotion {
+    /// A rider with `settings` that hasn't sent anything yet.
+    pub fn new(settings: StrokerSettings) -> Self {
+        Self {
+            settings,
+            follow: FollowMotion::new(settings),
+            now: 0.0,
+            up: None,
+            extreme: None,
+            turns: Vec::new(),
+            riding: false,
+            due: false,
+        }
+    }
+
+    /// Changes its settings while it runs: the next command uses them.
+    pub fn set_settings(&mut self, settings: StrokerSettings) {
+        self.settings = settings;
+        self.follow.set_settings(settings);
+    }
+
+    /// The average half stroke, in seconds, if there are enough turns.
+    fn half(&self) -> Option<f64> {
+        if self.turns.len() < RIDE_AVERAGE {
+            return None;
+        }
+        let gaps: Vec<f64> = self.turns.windows(2).map(|w| w[1].0 - w[0].0).collect();
+        let last = &gaps[gaps.len().saturating_sub(RIDE_AVERAGE)..];
+        Some(last.iter().sum::<f64>() / last.len() as f64)
+    }
+
+    /// Watches for the input turning around; true when it just did.
+    fn turned(&mut self, value: f64) -> bool {
+        let now = self.now;
+        let Some((at, _)) = self.extreme else {
+            self.extreme = Some((value, now));
+            return false;
+        };
+        match self.up {
+            None => {
+                if (value - at).abs() >= RIDE_TURN {
+                    self.up = Some(value > at);
+                    self.extreme = Some((value, now));
+                }
+                false
+            }
+            Some(up) => {
+                if (up && value > at) || (!up && value < at) {
+                    self.extreme = Some((value, now));
+                    false
+                } else if (value - at).abs() >= RIDE_TURN {
+                    let (_, when) = self.extreme.unwrap();
+                    self.turns.push((when, at));
+                    if self.turns.len() > RIDE_AVERAGE + 1 {
+                        self.turns.remove(0);
+                    }
+                    self.up = Some(!up);
+                    self.extreme = Some((value, now));
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+    }
+
+    fn step(&mut self, value: f64, dt: f64, events: &mut Vec<EventOut>) {
+        self.now += dt;
+        let value = unit(value);
+        let turned = self.turned(value);
+
+        // Stopped turning: back to following, and old turns don't count
+        if let Some(&(last, _)) = self.turns.last() {
+            let half = self.half().unwrap_or(1.0);
+            if self.now - last > (2.0 * half).clamp(0.5, 3.0) {
+                self.riding = false;
+                self.turns.clear();
+            }
+        }
+
+        let Some(half) = self.half() else {
+            self.riding = false;
+            self.due = false;
+            self.follow.step(value, dt, events);
+            return;
+        };
+        // A rhythm: strokes from here on, one at each turn
+        self.riding = true;
+        self.follow.since += dt;
+        self.due |= turned;
+        if !self.due || self.follow.since < MIN_GAP {
+            return;
+        }
+        self.due = false;
+
+        let (bottom, top) = self.settings.zone();
+        let zone = top - bottom;
+        let at = |v: f64| bottom + zone * v;
+        let n = self.turns.len();
+        let (turned_at, this_end) = self.turns[n - 1];
+        let other_end = at(self.turns[n - 2].1);
+        let this_end = at(this_end);
+        // Be there when the input should be: it turned a moment ago
+        let seconds = (half - (self.now - turned_at)).max(half * 0.5);
+
+        // Too fast for the toy: keep the tempo, stroke shorter around the middle
+        let (_, fastest) = self.settings.speeds();
+        let max_speed = (fastest * 2.0 / 60.0) * zone.max(MIN_ZONE);
+        let mut to = other_end;
+        let length = (other_end - this_end).abs();
+        if length > max_speed * half {
+            let middle = (other_end + this_end) / 2.0;
+            let reach = max_speed * half / 2.0;
+            to = if other_end > this_end {
+                middle + reach
+            } else {
+                middle - reach
+            };
+        }
+        let here = self.follow.sent.unwrap_or(this_end);
+        let seconds = seconds.max((to - here).abs() / max_speed).max(MIN_GAP);
+        self.follow.sent = Some(to);
+        self.follow.since = 0.0;
+        events.push(command(self.settings.device(to), seconds));
+    }
+}
+
+impl Processor for RideMotion {
+    fn kind(&self) -> String {
+        "Ride".into()
+    }
+
+    fn ports(&self) -> Vec<PortSpec> {
+        ports()
+    }
+
+    fn tick(
+        &mut self,
+        ins: &[Signal],
+        dt: f32,
+        out: &mut [Option<Signal>],
+        events: &mut Vec<EventOut>,
+    ) {
+        self.step(ins[0].as_level(), dt as f64, events);
+        write_last(events, out);
+    }
+
+    fn reset(&mut self) {
+        let settings = self.settings;
+        *self = Self::new(settings);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -756,5 +956,261 @@ mod tests {
         events.clear();
         p.tick(&[Signal::Bool(true)], 0.01, &mut [None], &mut events);
         assert_eq!(events[0].value, Value::Float(0.8));
+    }
+    #[test]
+    fn ride_follows_again_once_the_input_stops() {
+        let mut p = RideMotion::new(settings());
+        let wave = strokes(120.0);
+        let mut events = Vec::new();
+        for i in 0..300 {
+            p.step(wave(i as f64 * TICK), TICK, &mut events);
+        }
+        assert!(p.riding, "a rhythm after three seconds");
+        // Held halfway in: back to following, so it settles there
+        events.clear();
+        for _ in 0..200 {
+            p.step(0.5, TICK, &mut events);
+        }
+        assert!(!p.riding);
+        let last = commands(&events).last().unwrap().0;
+        assert!(
+            (last - 0.5).abs() < 1e-9,
+            "settles at the held depth (0.5 in the zone), not {last}"
+        );
+    }
+
+    /// A simulated stroker. Commands reach it after a delay that varies (as
+    /// over Bluetooth), in order. A new command replaces the one under way.
+    /// It moves in a straight line at the speed a command asks for, never
+    /// faster than its top speed.
+    struct SimToy {
+        now: f64,
+        position: f64,
+        target: f64,
+        speed: f64,
+        /// Zone lengths a second.
+        top_speed: f64,
+        delay: f64,
+        jitter: f64,
+        seed: u64,
+        last_arrival: f64,
+        pending: std::collections::VecDeque<(f64, f64, f64)>,
+    }
+
+    impl SimToy {
+        fn new(top_speed: f64, delay: f64, jitter: f64) -> Self {
+            Self {
+                now: 0.0,
+                position: 0.0,
+                target: 0.0,
+                speed: 0.0,
+                top_speed,
+                delay,
+                jitter,
+                seed: 12345,
+                last_arrival: 0.0,
+                pending: Default::default(),
+            }
+        }
+
+        fn random(&mut self) -> f64 {
+            self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            (self.seed >> 11) as f64 / (1u64 << 53) as f64
+        }
+
+        fn send(&mut self, position: f64, seconds: f64) {
+            let delay = self.delay + self.jitter * self.random();
+            let arrive = (self.now + delay).max(self.last_arrival);
+            self.last_arrival = arrive;
+            self.pending.push_back((arrive, position, seconds));
+        }
+
+        fn advance(&mut self, dt: f64) {
+            self.now += dt;
+            while self.pending.front().is_some_and(|c| c.0 <= self.now) {
+                let (_, to, seconds) = self.pending.pop_front().unwrap();
+                self.target = to;
+                self.speed = ((to - self.position).abs() / seconds).min(self.top_speed);
+            }
+            let step = self.speed * dt;
+            let gap = self.target - self.position;
+            self.position += gap.clamp(-step, step);
+        }
+    }
+
+    /// How a motion did against the input it was given.
+    #[derive(Debug)]
+    struct Report {
+        /// How far behind the toy is, in ms (the best shift).
+        lag_ms: f64,
+        /// Average distance from the input at that shift, as a share of
+        /// the input's range.
+        error: f64,
+        /// How much of the input's range the toy covers.
+        coverage: f64,
+        /// Share of the time the toy stands still mid-stroke while the
+        /// input moves: stutter.
+        stalls: f64,
+        /// Commands sent a second.
+        per_second: f64,
+        /// How often the toy turns around, against how often the input
+        /// does: 1 keeps the tempo.
+        tempo: f64,
+    }
+
+    /// Drives `motion` with `input` (seconds to value) for `seconds`
+    /// through a simulated toy, measuring after the first two seconds.
+    fn trial(
+        motion: Motion,
+        input: impl Fn(f64) -> f64,
+        period: f64,
+        fastest: f64,
+        seconds: f64,
+        toy: &mut SimToy,
+    ) -> Report {
+        let settings = StrokerSettings {
+            fastest,
+            ..StrokerSettings::default()
+        };
+        let mut p = build(motion, settings);
+        let mut ideal = Vec::new();
+        let mut real = Vec::new();
+        let ticks = (seconds / TICK) as usize;
+        let mut out = [None];
+        let mut sent = 0;
+        for i in 0..ticks {
+            let t = i as f64 * TICK;
+            let value = input(t);
+            let mut events = Vec::new();
+            p.tick(&[Signal::Float(value)], TICK as f32, &mut out, &mut events);
+            for (pos, secs) in commands(&events) {
+                toy.send(pos, secs);
+                if t >= 2.0 {
+                    sent += 1;
+                }
+            }
+            toy.advance(TICK);
+            if t >= 2.0 {
+                ideal.push(value);
+                real.push(toy.position);
+            }
+        }
+        let range = |v: &[f64]| {
+            v.iter().cloned().fold(f64::MIN, f64::max) - v.iter().cloned().fold(f64::MAX, f64::min)
+        };
+        let input_range = range(&ideal).max(1e-9);
+        let (mut best, mut best_error) = (0, f64::MAX);
+        for shift in 0..((period / TICK) as usize).min(100) {
+            let n = ideal.len() - shift;
+            let e = (0..n)
+                .map(|i| (real[i + shift] - ideal[i]).abs())
+                .sum::<f64>()
+                / n as f64;
+            if e < best_error {
+                best = shift;
+                best_error = e;
+            }
+        }
+        let (lo, hi) = (
+            real.iter().cloned().fold(f64::MAX, f64::min),
+            real.iter().cloned().fold(f64::MIN, f64::max),
+        );
+        let mid = |p: f64| p > lo + (hi - lo) * 0.15 && p < hi - (hi - lo) * 0.15;
+        let stalled = (1..real.len())
+            .filter(|&i| {
+                (real[i] - real[i - 1]).abs() < 1e-4
+                    && (ideal[i] - ideal[i - 1]).abs() > 1e-3
+                    && mid(real[i])
+            })
+            .count();
+        Report {
+            lag_ms: best as f64 * TICK * 1000.0,
+            error: best_error / input_range,
+            coverage: range(&real) / input_range,
+            stalls: stalled as f64 / real.len() as f64,
+            per_second: sent as f64 / (seconds - 2.0),
+            tempo: reversals(&real) as f64 / reversals(&ideal).max(1) as f64,
+        }
+    }
+
+    /// How many times `v` turns around (by more than a little).
+    fn reversals(v: &[f64]) -> usize {
+        let (mut count, mut up, mut extreme) = (0, None, v[0]);
+        for &x in v {
+            match up {
+                None if (x - extreme).abs() > 0.03 => up = Some(x > extreme),
+                Some(u) if (u && x > extreme) || (!u && x < extreme) => extreme = x,
+                Some(u) if (x - extreme).abs() > 0.03 => {
+                    count += 1;
+                    up = Some(!u);
+                    extreme = x;
+                }
+                _ => {}
+            }
+        }
+        count
+    }
+
+    /// Depth going in and out, `per_minute` full strokes a minute.
+    fn strokes(per_minute: f64) -> impl Fn(f64) -> f64 {
+        move |t| 0.5 - 0.5 * (std::f64::consts::TAU * per_minute / 60.0 * t).cos()
+    }
+
+    /// The Handy-ish: about 300 full strokes a minute flat out, 60 to 120
+    /// ms from command to movement.
+    fn handy() -> SimToy {
+        SimToy::new(10.0, 0.06, 0.06)
+    }
+
+    /// As VRChat sends it: a new value every 50 ms, a little noisy.
+    fn stepped(input: impl Fn(f64) -> f64) -> impl Fn(f64) -> f64 {
+        move |t| {
+            let step = (t / 0.05).floor();
+            let noise = ((step * 12.9898).sin() * 43758.5453).fract() * 0.02 - 0.01;
+            unit(input(step * 0.05) + noise)
+        }
+    }
+
+    fn run(motion: Motion, per_minute: f64, fastest: f64) -> Report {
+        let r = trial(
+            motion,
+            stepped(strokes(per_minute)),
+            60.0 / per_minute,
+            fastest,
+            12.0,
+            &mut handy(),
+        );
+        println!(
+            "{per_minute:>4}/min, toy {fastest}/min, {:<6} lag {:>4.0} ms  error {:.3}  coverage {:.2}  tempo {:.2}  stalls {:.3}  {:>4.1} commands/s",
+            format!("{motion:?}"), r.lag_ms, r.error, r.coverage, r.tempo, r.stalls, r.per_second
+        );
+        r
+    }
+
+    /// Run with --nocapture to see how Follow and Ride compare.
+    #[test]
+    fn simulated_toy_ride_strokes_without_stutter() {
+        for per_minute in [40.0, 90.0, 150.0, 240.0] {
+            let follow = run(Motion::Follow, per_minute, 300.0);
+            let ride = run(Motion::Ride, per_minute, 300.0);
+            assert_eq!(ride.stalls, 0.0, "{per_minute}/min");
+            assert!(ride.coverage > 0.95, "{per_minute}/min");
+            assert!(ride.lag_ms <= follow.lag_ms, "{per_minute}/min");
+            assert!(
+                ride.per_second < follow.per_second / 1.5,
+                "{per_minute}/min"
+            );
+        }
+    }
+
+    #[test]
+    fn simulated_toy_ride_keeps_the_tempo_when_too_fast() {
+        // Input at twice what the toy is allowed
+        let follow = run(Motion::Follow, 240.0, 120.0);
+        let ride = run(Motion::Ride, 240.0, 120.0);
+        assert!((ride.tempo - 1.0).abs() < 0.1, "{ride:?}");
+        // Half the stroke: what the toy's speed allows at that tempo
+        assert!(ride.coverage > 0.4 && ride.coverage < 0.65, "{ride:?}");
+        assert!(ride.error < follow.error, "{ride:?} {follow:?}");
     }
 }

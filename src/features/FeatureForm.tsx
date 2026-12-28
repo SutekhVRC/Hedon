@@ -415,7 +415,7 @@ function InputProcessor() {
         <SettingsRow
           icon={SmoothingIcon}
           label="Processor mode"
-          tip="How the processor's value moves the stroker, as for a parameter."
+          tip="How depth moves the stroker. Follow goes where it is, Ride plays strokes in time with it, Stroke strokes faster the deeper."
         >
           <div data-tour="processor-mode" className="flex">
             <Select

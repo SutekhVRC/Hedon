@@ -60,7 +60,7 @@ type ProcessingModeIsSame = StaticAssert<
   TypesAreEqual<FeProcessingMode, (typeof ProcessingModes)[number]>
 >;
 
-export const StrokerMotions = ["Follow", "Stroke"] as const;
+export const StrokerMotions = ["Follow", "Ride", "Stroke"] as const;
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 type StrokerMotionIsSame = StaticAssert<
   TypesAreEqual<StrokerMotion, (typeof StrokerMotions)[number]>

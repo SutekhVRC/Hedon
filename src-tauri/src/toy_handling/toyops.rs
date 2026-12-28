@@ -377,6 +377,9 @@ pub enum StrokerMotion {
     Follow,
     /// The value is how fast it strokes.
     Stroke,
+    /// The value is the position; back-and-forth movement is played as
+    /// whole strokes in time with it.
+    Ride,
 }
 
 impl StrokerMotion {
@@ -384,6 +387,7 @@ impl StrokerMotion {
         match self {
             Self::Follow => hedon_core::modules::stroker::Motion::Follow,
             Self::Stroke => hedon_core::modules::stroker::Motion::Stroke,
+            Self::Ride => hedon_core::modules::stroker::Motion::Ride,
         }
     }
 }
@@ -409,7 +413,7 @@ pub struct StrokerTweaks {
     /// None: Stroke stops where it is, Follow goes to the bottom.
     #[ts(optional = nullable)]
     pub idle_position: Option<f64>,
-    /// How the SPS/TPS processor moves it.
+    /// How the SPS/TPS processor moves it. Ride: depth goes in and out.
     pub processor_motion: StrokerMotion,
 }
 
@@ -422,7 +426,7 @@ impl Default for StrokerTweaks {
             fastest: 120.0,
             swap: false,
             idle_position: None,
-            processor_motion: StrokerMotion::Follow,
+            processor_motion: StrokerMotion::Ride,
         }
     }
 }
