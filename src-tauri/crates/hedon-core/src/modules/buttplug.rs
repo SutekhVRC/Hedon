@@ -27,7 +27,8 @@
 //! [`update_activity`](ButtplugOutput::update_activity) regularly (the
 //! emitter does it every tick) so the stop is noticed even when nothing
 //! new is sent. Levels are intensities, before Flip Input, so 0 is off
-//! whichever way the motor runs.
+//! whichever way the motor runs. Strokers are sent positions instead, so
+//! they count as running while a move they were sent is under way.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -60,6 +61,10 @@ pub const STOP_AFTER: Duration = Duration::from_secs(1);
 struct ActivityState {
     /// The last intensity sent to each actuator.
     levels: HashMap<Arc<str>, f64>,
+    /// Strokers: when each one's last move should end. Their commands are
+    /// positions, not intensities, so they count as running while moving
+    /// (a stroker at the bottom, position 0, may still be stroking).
+    moving_until: HashMap<Arc<str>, Instant>,
     active: bool,
     /// When every actuator went to 0, while still counted as active.
     zero_since: Option<Instant>,
@@ -70,15 +75,23 @@ impl ActivityState {
         self.levels.insert(port.clone(), level);
     }
 
-    /// Forget every level, e.g. after a panic stopped the device outside
-    /// this output. The toy then counts as stopped.
+    /// A stroker was sent a move that should end at `until`.
+    fn record_move(&mut self, port: &Arc<str>, until: Instant) {
+        self.moving_until.insert(port.clone(), until);
+    }
+
+    /// Forget every level and move, e.g. after a panic stopped the device
+    /// outside this output. The toy then counts as stopped.
     fn clear(&mut self) {
         self.levels.clear();
+        self.moving_until.clear();
     }
 
     /// The event value to publish at `now`, if the state changed.
     fn update(&mut self, now: Instant) -> Option<bool> {
-        if self.levels.values().any(|level| *level > 0.0) {
+        let running = self.levels.values().any(|level| *level > 0.0)
+            || self.moving_until.values().any(|until| *until > now);
+        if running {
             self.zero_since = None;
             if !self.active {
                 self.active = true;
@@ -394,7 +407,14 @@ impl Output for ButtplugOutput {
             let port = &cmd.target().port;
             let result = match self.actuators.get(port) {
                 Some(&spec) => {
-                    self.activity.record(port, cmd.level());
+                    match spec.actuator {
+                        Actuator::Position { .. } => {
+                            let takes =
+                                Duration::from_millis(cmd.duration_ms().unwrap_or(0) as u64);
+                            self.activity.record_move(port, Instant::now() + takes);
+                        }
+                        Actuator::Level { .. } => self.activity.record(port, cmd.level()),
+                    }
                     self.send(spec, cmd).await
                 }
                 None => Err(Error::UnknownPort(cmd.target().clone())),
@@ -533,6 +553,33 @@ mod tests {
         assert_eq!(state.update(at(6099)), None);
         assert_eq!(state.update(at(6100)), Some(false), "stopped");
         assert_eq!(state.update(at(9000)), None, "already stopped");
+    }
+
+    #[test]
+    fn strokers_count_as_running_while_they_move() {
+        let mut state = ActivityState::default();
+        let port: Arc<str> = "Linear_0".into();
+        let t0 = Instant::now();
+        let at = |ms: u64| t0 + Duration::from_millis(ms);
+
+        // A move to the bottom (position 0) is still running
+        state.record_move(&port, at(250));
+        assert_eq!(state.update(at(0)), Some(true));
+        assert_eq!(state.update(at(200)), None);
+        // Strokes keep it going
+        state.record_move(&port, at(500));
+        assert_eq!(state.update(at(400)), None);
+        // Still once the last move ends, then stopped a second later
+        assert_eq!(state.update(at(500)), None);
+        assert_eq!(state.update(at(1499)), None);
+        assert_eq!(state.update(at(1500)), Some(false));
+
+        // A panic forgets the move
+        state.record_move(&port, at(9000));
+        assert_eq!(state.update(at(2000)), Some(true));
+        state.clear();
+        assert_eq!(state.update(at(2000)), None);
+        assert_eq!(state.update(at(2000) + STOP_AFTER), Some(false));
     }
 
     #[test]
