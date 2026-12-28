@@ -75,6 +75,10 @@ pub struct StrokerSettings {
     pub fastest: f64,
     /// Swap top and bottom, for toys mounted the other way up.
     pub swap: bool,
+    /// Idle position: where the toy goes when the value is exactly 0, as a
+    /// share of the zone (0 is its bottom). `None`: Stroke stops where it
+    /// is, and Follow goes to the bottom like any 0.
+    pub idle: Option<f64>,
 }
 
 impl Default for StrokerSettings {
@@ -85,6 +89,7 @@ impl Default for StrokerSettings {
             slowest: 30.0,
             fastest: 120.0,
             swap: false,
+            idle: None,
         }
     }
 }
@@ -110,6 +115,14 @@ impl StrokerSettings {
         let a = speed(self.slowest);
         let b = speed(self.fastest);
         (a.min(b), a.max(b))
+    }
+
+    /// The idle position in zone positions, if set.
+    fn idle(&self) -> Option<f64> {
+        let (bottom, top) = self.zone();
+        self.idle
+            .filter(|p| p.is_finite())
+            .map(|p| bottom + (top - bottom) * unit(p))
     }
 
     /// What the device is sent for a position.
@@ -246,7 +259,18 @@ impl StrokeMotion {
         self.due -= dt;
 
         if value <= 0.0 {
-            if self.stroking {
+            if let Some(idle) = self.settings.idle() {
+                // Off to the idle position, at the slowest stroke speed
+                if self.stroking || self.current.map_or(true, |m| m.to != idle) {
+                    self.stroking = false;
+                    self.due = 0.0;
+                    let (bottom, top) = self.settings.zone();
+                    let zone = (top - bottom).max(MIN_ZONE);
+                    let half = 30.0 / self.settings.speeds().0;
+                    let distance = (idle - self.here()).abs();
+                    self.send(idle, half * distance / zone, events);
+                }
+            } else if self.stroking {
                 // Stop where it should be by now
                 self.stroking = false;
                 let here = self.here();
@@ -362,7 +386,10 @@ impl FollowMotion {
         self.since += dt;
         let (bottom, top) = self.settings.zone();
         let zone = top - bottom;
-        let to = bottom + zone * unit(value);
+        let to = match self.settings.idle() {
+            Some(idle) if value == 0.0 => idle,
+            _ => bottom + zone * unit(value),
+        };
 
         if let Some(sent) = self.sent {
             if (to - sent).abs() < FOLLOW_DEADBAND.max(zone * FOLLOW_DEADBAND) {
@@ -453,6 +480,7 @@ mod tests {
             slowest: 30.0,
             fastest: 120.0,
             swap: false,
+            idle: None,
         }
     }
 
@@ -550,6 +578,25 @@ mod tests {
     }
 
     #[test]
+    fn stroke_goes_to_the_idle_position_at_rest() {
+        let mut p = StrokeMotion::new(StrokerSettings {
+            idle: Some(0.5),
+            ..settings()
+        });
+        // Before anything else, 0 sends it to the idle position once
+        let sent = run_stroke(&mut p, 0.0, 1.0);
+        assert_eq!(sent.len(), 1);
+        assert!((sent[0].1 - 0.5).abs() < 1e-9);
+        // After stroking, 0 heads back there at the slowest speed
+        run_stroke(&mut p, 1.0, 0.3);
+        let back = run_stroke(&mut p, 0.0, 2.0);
+        assert_eq!(back.len(), 1);
+        assert!((back[0].1 - 0.5).abs() < 1e-9);
+        // About 0.12 of the 0.6 zone, at 1 s a half stroke (30 a minute)
+        assert!((0.15..0.22).contains(&back[0].2), "{}", back[0].2);
+    }
+
+    #[test]
     fn stroke_reset_forgets_the_motion() {
         let mut p = StrokeMotion::new(settings());
         run_stroke(&mut p, 1.0, 0.3);
@@ -608,6 +655,23 @@ mod tests {
         // The whole zone at 120 strokes a minute: 4 zone lengths a second
         assert_eq!(sent.len(), 1);
         assert_eq!(sent[0].2, 0.25);
+    }
+
+    #[test]
+    fn follow_goes_to_the_idle_position_at_zero() {
+        let mut p = FollowMotion::new(StrokerSettings {
+            idle: Some(1.0),
+            ..settings()
+        });
+        let sent = run_follow(&mut p, &[0.0]);
+        assert!((sent[0].1 - 0.8).abs() < 1e-9, "idle at the top");
+        let mut values = vec![0.0; 10];
+        values.push(0.01);
+        let sent = run_follow(&mut p, &values);
+        assert!(
+            (sent[0].1 - 0.206).abs() < 1e-9,
+            "just above 0 is a position"
+        );
     }
 
     #[test]

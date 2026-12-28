@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use crate::toy_handling::{
     input_processor::penetration_systems::PenetrationSystemType,
-    toyops::{ProcessingMode, VCFeatureType},
+    toyops::{ProcessingMode, StrokerMotion, StrokerTweaks, VCFeatureType},
     ToyPower,
 };
 use crate::vcore::config::app::WindowFrame;
@@ -267,6 +267,10 @@ impl ToBackend<ProcessingMode> for FeProcessingMode {
 pub struct FeToyParameter {
     pub parameter: String,
     pub processing_mode: FeProcessingMode,
+    /// Strokers only: how the parameter moves it (unset is Follow)
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub stroker_motion: Option<StrokerMotion>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -300,6 +304,12 @@ pub struct FeVCToyFeature {
     pub feature_levels: FeLevelTweaks,
     pub smooth_enabled: bool,
     pub rate_enabled: bool,
+    /// Stroker settings (Linear features)
+    #[serde(default)]
+    pub stroker: StrokerTweaks,
+    /// Part of the toy's stroker: not shown
+    #[serde(default)]
+    pub stroker_part: bool,
 }
 
 #[derive(Debug, Deserialize, TS)]

@@ -11,7 +11,7 @@ use crate::{
     },
     osc::{OSCNetworking, OscMode},
     toy_handling::{
-        toy_command_processor::command_toy,
+        toy_command_processor::{command_toy, stop_stroke_test, stroke_test},
         toyops::{VCFeatureType, VCToy},
     },
     util::fs::{build_path_file, get_config_dir},
@@ -661,7 +661,23 @@ pub fn native_simulate_device_feature(
             {
                 let vc_lock = vc_state.0.lock();
                 // Add stop flag bc FE invoke simulation: diff between stop & idle.
-                if stop {
+                if feature.feature_type == VCFeatureType::Linear {
+                    if stop {
+                        debug!("Stopping stroker test.");
+                        stop_stroke_test(toy_id, feature.feature_index);
+                        vc_lock.async_rt.spawn(handle_clone.stop());
+                    } else {
+                        stroke_test(
+                            &vc_lock.async_rt,
+                            toy_id,
+                            handle_clone,
+                            toy.layout.clone(),
+                            feature.clone(),
+                            float_level,
+                            vc_lock.safety.clone(),
+                        );
+                    }
+                } else if stop {
                     debug!("Stopping toy feature.");
                     // Sleep to allow the Alter Toy to populate the runtime before sending the stop command
                     thread::sleep(Duration::from_millis(500));
