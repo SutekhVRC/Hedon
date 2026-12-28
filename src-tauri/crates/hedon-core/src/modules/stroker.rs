@@ -242,6 +242,12 @@ impl StrokeMotion {
         }
     }
 
+    /// Changes its settings while it runs: the move under way finishes,
+    /// the next one uses them.
+    pub fn set_settings(&mut self, settings: StrokerSettings) {
+        self.settings = settings;
+    }
+
     fn speed(&self, value: f64) -> f64 {
         let (slowest, fastest) = self.settings.speeds();
         slowest + (fastest - slowest) * unit(value)
@@ -398,6 +404,11 @@ impl FollowMotion {
             sent: None,
             since: f64::INFINITY,
         }
+    }
+
+    /// Changes its settings while it runs: the next command uses them.
+    pub fn set_settings(&mut self, settings: StrokerSettings) {
+        self.settings = settings;
     }
 
     fn step(&mut self, value: f64, dt: f64, events: &mut Vec<EventOut>) {
@@ -582,6 +593,36 @@ mod tests {
         let sent = run_stroke(&mut p, 1.0, 0.3);
         assert!((sent[0].1 - 0.2).abs() < 1e-9, "the top is 1 - 0.8");
         assert!((sent[1].1 - 0.8).abs() < 1e-9);
+    }
+
+    #[test]
+    fn stroke_takes_new_settings_on_its_next_move() {
+        let mut p = StrokeMotion::new(settings());
+        let first = run_stroke(&mut p, 1.0, 0.1);
+        p.set_settings(StrokerSettings {
+            top: 0.6,
+            ..settings()
+        });
+        let rest = run_stroke(&mut p, 1.0, 0.5);
+        let to: Vec<f64> = first.iter().chain(&rest).map(|c| c.1).collect();
+        // The move under way finishes, then it strokes the new zone
+        assert_eq!(to, vec![0.8, 0.2, 0.6]);
+    }
+
+    #[test]
+    fn follow_takes_new_settings_on_its_next_command() {
+        let mut p = FollowMotion::new(settings());
+        let mut events = Vec::new();
+        p.step(1.0, TICK, &mut events);
+        p.set_settings(StrokerSettings {
+            top: 0.6,
+            ..settings()
+        });
+        for _ in 0..30 {
+            p.step(1.0, TICK, &mut events);
+        }
+        let to: Vec<f64> = commands(&events).iter().map(|c| c.0).collect();
+        assert_eq!(to, vec![0.8, 0.6]);
     }
 
     #[test]
