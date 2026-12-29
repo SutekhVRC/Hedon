@@ -88,18 +88,37 @@ const HOLD_SLACK: f64 = 0.05;
 /// It's sent again every [`HOLD_AGAIN`] seconds while nothing else is, so
 /// it never creeps away. Strokers that do stop are already there, and
 /// stay.
+///
+/// A command to the position the toy is already heading for may be
+/// ignored (and Buttplug drops one that repeats the last exactly), so the
+/// hold aims [`HOLD_STEP`] back the way the toy came, and repeats swap
+/// between that and the position itself.
 #[derive(Clone, Copy, Debug, Default)]
 struct Hold {
     /// The position last sent (as the device gets it), if any.
     at: Option<f64>,
+    /// Which way the last move went: 1 up, -1 down (as the device gets it).
+    way: f64,
+    /// The next hold aims back by a step (else at the position itself).
+    back: bool,
     /// Seconds until the next hold.
     due: f64,
 }
 
+/// How far back a hold aims, as a share of the toy's whole range: one of
+/// the 100 steps Buttplug sends positions in.
+const HOLD_STEP: f64 = 0.01;
+
 impl Hold {
     /// A move to `device` taking `seconds` was sent.
     fn moved(&mut self, device: f64, seconds: f64) {
+        if let Some(from) = self.at {
+            if device != from {
+                self.way = (device - from).signum();
+            }
+        }
         self.at = Some(device);
+        self.back = true;
         self.due = seconds + HOLD_SLACK;
     }
 
@@ -113,7 +132,20 @@ impl Hold {
             return false;
         }
         self.due = HOLD_AGAIN;
-        events.push(command(at, HOLD_MS as f64 / 1000.0));
+        let to = if self.back {
+            // Back the way it came; at an end, away from it
+            let way = if self.way == 0.0 { 1.0 } else { self.way };
+            let back = at - way * HOLD_STEP;
+            if (0.0..=1.0).contains(&back) {
+                back
+            } else {
+                at + way * HOLD_STEP
+            }
+        } else {
+            at
+        };
+        self.back = !self.back;
+        events.push(command(to, HOLD_MS as f64 / 1000.0));
         true
     }
 }
@@ -963,7 +995,7 @@ mod tests {
         let mut out = Vec::new();
         for (i, v) in values.iter().enumerate() {
             let mut events = Vec::new();
-            p.step(*v, TICK, &mut events);
+            p.tick(&[Signal::Float(*v)], TICK as f32, &mut [None], &mut events);
             for (pos, secs) in commands(&events) {
                 out.push((i as f64 * TICK, pos, secs));
             }
@@ -998,6 +1030,35 @@ mod tests {
         // the toy can get, so it never stops in between
         for (_, _, secs) in &sent[1..] {
             assert!((secs - FOLLOW_GAP * FOLLOW_OVERLAP).abs() < 1e-6, "{secs}");
+        }
+    }
+
+    #[test]
+    fn holds_aim_back_a_step_and_never_repeat_the_last_command() {
+        let mut p = FollowMotion::new(settings());
+        // Moving up, then still
+        let mut values: Vec<f64> = (0..50).map(|i| 0.2 + i as f64 / 100.0).collect();
+        values.extend([0.69; 600]);
+        let sent = run_follow(&mut p, &values);
+        let last_move = sent
+            .iter()
+            .rev()
+            .find(|c| c.2 < HOLD_MS as f64 / 1000.0)
+            .unwrap()
+            .1;
+        let holds: Vec<f64> = sent
+            .iter()
+            .filter(|c| c.2 == HOLD_MS as f64 / 1000.0)
+            .map(|c| c.1)
+            .collect();
+        assert!(holds.len() >= 3, "{holds:?}");
+        assert!(
+            (holds[0] - (last_move - HOLD_STEP)).abs() < 1e-9,
+            "back down a step"
+        );
+        assert!((holds[1] - last_move).abs() < 1e-9);
+        for pair in holds.windows(2) {
+            assert_ne!(pair[0], pair[1]);
         }
     }
 
