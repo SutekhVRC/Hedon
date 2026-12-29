@@ -227,7 +227,9 @@ impl ProtocolInitializer for LovenseInitializer {
     );
 
     if device_type == "BA" || device_type == "H" {
-      Ok(Arc::new(LovenseStroker::new(hardware, device_type == "H")))
+      // Hedon: the Solace Pro (BA) keeps stroking after Mply:0:20, so its
+      // stop zeroes the range too, as the Solace's (H) does
+      Ok(Arc::new(LovenseStroker::new(hardware, true)))
     } else if output_count == 1 {
       Ok(Arc::new(LovenseSingleActuator::default()))
     } else if lovense_max {
