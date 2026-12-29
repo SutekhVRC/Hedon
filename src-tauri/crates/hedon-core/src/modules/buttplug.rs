@@ -408,13 +408,10 @@ impl Output for ButtplugOutput {
             let result = match self.actuators.get(port) {
                 Some(&spec) => {
                     match spec.actuator {
-                        // A hold (see modules::stroker) keeps it still
                         Actuator::Position { .. } => {
-                            let ms = cmd.duration_ms().unwrap_or(0);
-                            if ms < crate::modules::stroker::HOLD_MS {
-                                let takes = Duration::from_millis(ms as u64);
-                                self.activity.record_move(port, Instant::now() + takes);
-                            }
+                            let takes =
+                                Duration::from_millis(cmd.duration_ms().unwrap_or(0) as u64);
+                            self.activity.record_move(port, Instant::now() + takes);
                         }
                         Actuator::Level { .. } => self.activity.record(port, cmd.level()),
                     }
