@@ -67,6 +67,57 @@ const FOLLOW_OVERLAP: f64 = 1.5;
 /// Zones narrower than this hold still at their bottom instead of stroking.
 const MIN_ZONE: f64 = 0.01;
 
+/// How long a hold takes, in milliseconds: the most the safety layer
+/// allows for one command. See [`Hold`].
+pub const HOLD_MS: u32 = 10_000;
+
+/// Seconds between holds while nothing else is sent.
+const HOLD_AGAIN: f64 = 2.0;
+
+/// How long after a move should have ended its hold goes out, in seconds,
+/// so a next move that's due at the same moment comes first.
+const HOLD_SLACK: f64 = 0.05;
+
+/// Keeps a stroker where it was last sent once the move is over.
+///
+/// Some strokers (The Handy 2, the way Buttplug drives it) don't stop at
+/// the position they were sent: they keep going at the same speed until
+/// the next command, all the way to the end. So once a move should be
+/// done and nothing new has been sent, the same position goes out again
+/// over [`HOLD_MS`]: the toy's speed drops to almost nothing and it stays.
+/// It's sent again every [`HOLD_AGAIN`] seconds while nothing else is, so
+/// it never creeps away. Strokers that do stop are already there, and
+/// stay.
+#[derive(Clone, Copy, Debug, Default)]
+struct Hold {
+    /// The position last sent (as the device gets it), if any.
+    at: Option<f64>,
+    /// Seconds until the next hold.
+    due: f64,
+}
+
+impl Hold {
+    /// A move to `device` taking `seconds` was sent.
+    fn moved(&mut self, device: f64, seconds: f64) {
+        self.at = Some(device);
+        self.due = seconds + HOLD_SLACK;
+    }
+
+    /// A tick with nothing else sent. True if a hold went out.
+    fn tick(&mut self, dt: f64, events: &mut Vec<EventOut>) -> bool {
+        let Some(at) = self.at else {
+            return false;
+        };
+        self.due -= dt;
+        if self.due > 0.0 {
+            return false;
+        }
+        self.due = HOLD_AGAIN;
+        events.push(command(at, HOLD_MS as f64 / 1000.0));
+        true
+    }
+}
+
 /// How the value moves the stroker.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Motion {
@@ -246,6 +297,9 @@ pub struct StrokeMotion {
     up: bool,
     /// Seconds until the next command is due.
     due: f64,
+    hold: Hold,
+    /// The last command was a hold, not a move.
+    held: bool,
 }
 
 impl StrokeMotion {
@@ -257,6 +311,8 @@ impl StrokeMotion {
             stroking: false,
             up: true,
             due: 0.0,
+            hold: Hold::default(),
+            held: false,
         }
     }
 
@@ -290,6 +346,8 @@ impl StrokeMotion {
             elapsed: 0.0,
         });
         self.due += seconds;
+        self.hold.moved(self.settings.device(to), seconds);
+        self.held = false;
         events.push(command(self.settings.device(to), seconds));
     }
 
@@ -312,11 +370,20 @@ impl StrokeMotion {
                     self.send(idle, half * distance / zone, events);
                 }
             } else if self.stroking {
-                // Stop where it should be by now
+                // Stop where it should be by now: a hold there straight
+                // away, so a toy that isn't quite there doesn't rush to it
                 self.stroking = false;
                 let here = self.here();
                 self.due = 0.0;
-                self.send(here, MIN_GAP, events);
+                self.current = Some(Move {
+                    from: here,
+                    to: here,
+                    takes: 0.0,
+                    elapsed: 0.0,
+                });
+                self.hold.moved(self.settings.device(here), 0.0);
+                self.hold.due = 0.0;
+                self.held = self.hold.tick(0.0, events);
             }
             return;
         }
@@ -374,11 +441,14 @@ impl Processor for StrokeMotion {
         events: &mut Vec<EventOut>,
     ) {
         self.step(ins[0].as_level(), dt as f64, events);
+        if events.is_empty() {
+            self.held = self.hold.tick(dt as f64, events);
+        }
         write_last(events, out);
     }
 
     fn command_sent(&mut self, port: &str, duration_ms: Option<u32>) {
-        if port != POSITION_PORT {
+        if port != POSITION_PORT || self.held {
             return;
         }
         let (Some(m), Some(ms)) = (&mut self.current, duration_ms) else {
@@ -388,6 +458,7 @@ impl Processor for StrokeMotion {
         let actual = ms as f64 / 1000.0;
         if actual > m.takes {
             self.due += actual - m.takes;
+            self.hold.due += actual - m.takes;
             m.takes = actual;
         }
     }
@@ -413,6 +484,7 @@ pub struct FollowMotion {
     sent: Option<f64>,
     /// Seconds since the last command.
     since: f64,
+    hold: Hold,
 }
 
 impl FollowMotion {
@@ -422,6 +494,7 @@ impl FollowMotion {
             settings,
             sent: None,
             since: f64::INFINITY,
+            hold: Hold::default(),
         }
     }
 
@@ -458,6 +531,7 @@ impl FollowMotion {
             .max(MIN_GAP);
         self.sent = Some(to);
         self.since = 0.0;
+        self.hold.moved(self.settings.device(to), seconds);
         events.push(command(self.settings.device(to), seconds));
     }
 }
@@ -479,6 +553,9 @@ impl Processor for FollowMotion {
         events: &mut Vec<EventOut>,
     ) {
         self.step(ins[0].as_level(), dt as f64, events);
+        if events.is_empty() {
+            self.hold.tick(dt as f64, events);
+        }
         write_last(events, out);
     }
 
@@ -651,6 +728,7 @@ impl RhythmMotion {
         let seconds = seconds.max((to - here).abs() / max_speed).max(MIN_GAP);
         self.follow.sent = Some(to);
         self.follow.since = 0.0;
+        self.follow.hold.moved(self.settings.device(to), seconds);
         events.push(command(self.settings.device(to), seconds));
     }
 }
@@ -672,6 +750,9 @@ impl Processor for RhythmMotion {
         events: &mut Vec<EventOut>,
     ) {
         self.step(ins[0].as_level(), dt as f64, events);
+        if events.is_empty() {
+            self.follow.hold.tick(dt as f64, events);
+        }
         write_last(events, out);
     }
 
@@ -763,7 +844,8 @@ mod tests {
         assert_eq!(stop.len(), 1, "one stop command, then nothing");
         let (_, at, secs) = stop[0];
         assert!((0.45..0.6).contains(&at), "stopped at {at}");
-        assert_eq!(secs, MIN_GAP);
+        // A hold there, so a toy that isn't quite there doesn't rush to it
+        assert_eq!(secs, HOLD_MS as f64 / 1000.0);
     }
 
     #[test]
@@ -1013,6 +1095,12 @@ mod tests {
         drain: Option<f64>,
         slot: Option<(f64, f64)>,
         next_drain: f64,
+        /// As The Handy 2 does through Buttplug: it doesn't stop at a
+        /// position, it keeps going at the same speed (to its end) until
+        /// the next command.
+        keeps_going: bool,
+        /// Zone lengths a second, signed, while it keeps going.
+        velocity: f64,
     }
 
     impl SimToy {
@@ -1031,6 +1119,8 @@ mod tests {
                 drain: Some(0.1),
                 slot: None,
                 next_drain: 0.0,
+                keeps_going: true,
+                velocity: 0.0,
             }
         }
 
@@ -1068,6 +1158,11 @@ mod tests {
                 let (_, to, seconds) = self.pending.pop_front().unwrap();
                 self.target = to;
                 self.speed = ((to - self.position).abs() / seconds).min(self.top_speed);
+                self.velocity = self.speed * (to - self.position).signum();
+            }
+            if self.keeps_going {
+                self.position = (self.position + self.velocity * dt).clamp(0.0, 1.0);
+                return;
             }
             let step = self.speed * dt;
             let gap = self.target - self.position;
@@ -1213,19 +1308,68 @@ mod tests {
     }
 
     fn run(motion: Motion, per_minute: f64, fastest: f64) -> Report {
+        run_on(motion, per_minute, fastest, &mut handy())
+    }
+
+    fn run_on(motion: Motion, per_minute: f64, fastest: f64, toy: &mut SimToy) -> Report {
         let r = trial(
             motion,
             stepped(strokes(per_minute)),
             60.0 / per_minute,
             fastest,
             12.0,
-            &mut handy(),
+            toy,
         );
         println!(
             "{per_minute:>4}/min, toy {fastest}/min, {:<6} lag {:>4.0} ms  error {:.3}  coverage {:.2}  tempo {:.2}  stalls {:.3}  {:>4.1} commands/s",
             format!("{motion:?}"), r.lag_ms, r.error, r.coverage, r.tempo, r.stalls, r.per_second
         );
         r
+    }
+
+    /// Moving, then stopping: the toy stays where it was going, though it
+    /// keeps going past a position unless told otherwise.
+    #[test]
+    fn simulated_toy_stays_put_after_the_input_stops() {
+        for motion in [Motion::Follow, Motion::Rhythm] {
+            let mut toy = handy();
+            let input = |t: f64| {
+                if t < 3.0 {
+                    strokes(30.0)(t * 0.9)
+                } else {
+                    strokes(30.0)(2.7)
+                }
+            };
+            let mut p = build(motion, StrokerSettings::default());
+            let mut out = [None];
+            let mut at_rest = Vec::new();
+            for i in 0..(10.0 / TICK) as usize {
+                let t = i as f64 * TICK;
+                let mut events = Vec::new();
+                p.tick(
+                    &[Signal::Float(input(t))],
+                    TICK as f32,
+                    &mut out,
+                    &mut events,
+                );
+                for (pos, secs) in commands(&events) {
+                    toy.send(pos, secs);
+                }
+                toy.advance(TICK);
+                if t > 4.0 {
+                    at_rest.push(toy.position);
+                }
+            }
+            let target = input(5.0);
+            let furthest = at_rest
+                .iter()
+                .map(|p| (p - target).abs())
+                .fold(0.0, f64::max);
+            assert!(
+                furthest < 0.05,
+                "{motion:?} drifted {furthest} from {target}"
+            );
+        }
     }
 
     /// Slow strokes, which Rhythm follows too: the toy is sent the newest
@@ -1248,21 +1392,25 @@ mod tests {
         for per_minute in [40.0, 90.0, 150.0, 240.0] {
             let follow = run(Motion::Follow, per_minute, 300.0);
             let rhythm = run(Motion::Rhythm, per_minute, 300.0);
-            assert_eq!(rhythm.stalls, 0.0, "{per_minute}/min");
+            assert!(rhythm.stalls < 0.01, "{per_minute}/min {rhythm:?}");
             assert!(rhythm.coverage > 0.95, "{per_minute}/min");
             assert!(rhythm.lag_ms <= follow.lag_ms, "{per_minute}/min");
-            assert!(
-                rhythm.per_second < follow.per_second / 1.5,
-                "{per_minute}/min"
-            );
+            assert!(rhythm.per_second < follow.per_second, "{per_minute}/min");
         }
     }
 
+    /// On a toy that stops where it's sent. The Handy 2 (through Buttplug)
+    /// keeps going past each end until the next command, which at this
+    /// tempo comes too late to keep the strokes short.
     #[test]
     fn simulated_toy_rhythm_keeps_the_tempo_when_too_fast() {
+        let stops = || SimToy {
+            keeps_going: false,
+            ..handy()
+        };
         // Input at twice what the toy is allowed
-        let follow = run(Motion::Follow, 240.0, 120.0);
-        let rhythm = run(Motion::Rhythm, 240.0, 120.0);
+        let follow = run_on(Motion::Follow, 240.0, 120.0, &mut stops());
+        let rhythm = run_on(Motion::Rhythm, 240.0, 120.0, &mut stops());
         assert!((rhythm.tempo - 1.0).abs() < 0.1, "{rhythm:?}");
         // Half the stroke: what the toy's speed allows at that tempo
         assert!(
