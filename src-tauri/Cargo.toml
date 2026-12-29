@@ -13,6 +13,7 @@ path = "src/lib.rs"
 
 [workspace]
 members = [".", "crates/hedon-core", "crates/osc-tool"]
+exclude = ["vendor/buttplug_server"]
 resolver = "2"
 
 [build-dependencies]
@@ -94,3 +95,7 @@ dbus = "0.9.7"
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-updater = "2"
+
+# The Handy 2 stops at the positions it's sent (vendor/buttplug_server/HEDON.md)
+[patch.crates-io]
+buttplug_server = { path = "vendor/buttplug_server" }

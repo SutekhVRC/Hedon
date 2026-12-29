@@ -73,12 +73,26 @@ pub trait InputProcessor: Send {
 pub struct InputProcessorNode {
     processor: Box<dyn InputProcessor>,
     tags: Vec<String>,
+    /// 0 before any contact, instead of nothing (see `zero_until_touched`).
+    zero_until_touched: bool,
 }
 
 impl InputProcessorNode {
     /// `tags` is the feature's input filter. No tags means everything passes.
     pub fn new(processor: Box<dyn InputProcessor>, tags: Vec<String>) -> Self {
-        Self { processor, tags }
+        Self {
+            processor,
+            tags,
+            zero_until_touched: false,
+        }
+    }
+
+    /// Outputs 0 before any contact instead of nothing, so what follows
+    /// runs straight away: a stroker then goes to its idle position
+    /// without waiting for a touch.
+    pub fn zero_until_touched(mut self) -> Self {
+        self.zero_until_touched = true;
+        self
     }
 }
 
@@ -110,7 +124,11 @@ impl Processor for InputProcessorNode {
     }
 
     fn tick(&mut self, _: &[Signal], dt: f32, out: &mut [Option<Signal>], _: &mut Vec<EventOut>) {
-        out[0] = self.processor.tick(dt).map(Signal::Float);
+        out[0] = self
+            .processor
+            .tick(dt)
+            .or(self.zero_until_touched.then_some(0.0))
+            .map(Signal::Float);
     }
 
     fn reset(&mut self) {

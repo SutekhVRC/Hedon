@@ -622,8 +622,6 @@ dependencies = [
 [[package]]
 name = "buttplug_server"
 version = "12.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "46d6ce21f035cb8f87c24973e8ea0f17633b94b67144aeaf9b75377c745d6f7c"
 dependencies = [
  "aes",
  "async-trait",
