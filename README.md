@@ -48,7 +48,7 @@
 
 ## Getting started
 
-1. **Get a toy** that [Buttplug.io supports](https://iostindex.com/?filter0ButtplugSupport=4) and [connect it](https://hedon.sutekh.gay/guide/connecting-toys/).
+1. **Get a toy** that [Buttplug.io supports](https://iostindex.com/?filter0ButtplugSupport=4) (see [Supported toys](https://hedon.sutekh.gay/guide/supported-toys/)) and [connect it](https://hedon.sutekh.gay/guide/connecting-toys/).
 2. **Install Hedon** from the [latest release](https://github.com/SutekhVRC/Hedon/releases/latest): the installer on Windows, or the AppImage, `.deb` or `.rpm` on Linux.
 3. **Set up your avatar** with SPS, TPS or your own contacts: [Avatar Setup](https://hedon.sutekh.gay/guide/avatar-setup/).
 4. **Turn Hedon on and look for toys.** The [App Setup](https://hedon.sutekh.gay/guide/app-setup/) guide walks you through the rest.
@@ -77,10 +77,12 @@ Every guide is on [Hedon's website](https://hedon.sutekh.gay/guide/).
 | Guide | What it covers |
 |---|---|
 | [App setup](https://hedon.sutekh.gay/guide/app-setup/) | A tour of the app and first-time setup |
+| [Supported toys](https://hedon.sutekh.gay/guide/supported-toys/) | Which toys work: strokers, Lovense and other brands |
 | [Connecting toys](https://hedon.sutekh.gay/guide/connecting-toys/) | Bluetooth requirements, finding toys and common Bluetooth issues |
 | [Intiface Central](https://hedon.sutekh.gay/guide/intiface-central/) | Using Intiface Central (desktop or phone) instead of this computer's Bluetooth |
 | [Avatar setup](https://hedon.sutekh.gay/guide/avatar-setup/) | OSC, custom setups, SPS and TPS |
 | [Toy options](https://hedon.sutekh.gay/guide/toy-options/) | Every per-toy and per-motor setting |
+| [Strokers](https://hedon.sutekh.gay/guide/strokers/) | The Handy, the Lovense Solace Pro and other strokers |
 | [Settings](https://hedon.sutekh.gay/guide/settings/) | Every app setting |
 | [OSC API](https://hedon.sutekh.gay/guide/osc-api/) | Parameters to control Hedon from inside VRChat |
 | [Panic stop](https://hedon.sutekh.gay/guide/panic-stop/) | Stopping every toy at once |
