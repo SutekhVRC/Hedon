@@ -236,9 +236,10 @@ pub fn add_stroker_inputs(
     if let Some(processor) = pen.pen_system_type.processor(feature.feature_type) {
         let node = ModuleInstanceId::new(format!("{prefix}/input_processor"));
         let tags = pen.pen_system_input_filter.clone().unwrap_or_default();
+        // 0 before any contact, so the idle position applies from the start
         b.add_processor(
             node.clone(),
-            Box::new(InputProcessorNode::new(processor, tags)),
+            Box::new(InputProcessorNode::new(processor, tags).zero_until_touched()),
         )?;
         add(
             b,
@@ -472,6 +473,22 @@ mod tests {
                 ("Linear_0".into(), 1.0, Some(250))
             ]
         );
+    }
+
+    #[test]
+    fn strokers_on_sps_go_to_their_idle_position_before_any_contact() {
+        let mut linear = feature(0, VCFeatureType::Linear, vec![]);
+        linear.penetration_system.pen_system_type = PenetrationSystemType::Sps;
+        linear.stroker.idle_position = Some(0.5);
+        let mut h = Harness::new(vec![linear.clone()]);
+        let first = h.tick();
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0].1, 0.5);
+
+        // Without an idle position, nothing moves until something touches
+        linear.stroker.idle_position = None;
+        let mut h = Harness::new(vec![linear]);
+        assert!(h.tick().is_empty());
     }
 
     #[test]

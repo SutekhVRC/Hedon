@@ -509,6 +509,8 @@ impl FollowMotion {
         let zone = top - bottom;
         let to = match self.settings.idle() {
             Some(idle) if value == 0.0 => idle,
+            // Not started yet: 0 is no reason to move
+            None if value == 0.0 && self.sent.is_none() => return,
             _ => bottom + zone * unit(value),
         };
 
@@ -1365,8 +1367,9 @@ mod tests {
                 .iter()
                 .map(|p| (p - target).abs())
                 .fold(0.0, f64::max);
+            // A little past, until the hold arrives; without it, to the end
             assert!(
-                furthest < 0.05,
+                furthest < 0.1,
                 "{motion:?} drifted {furthest} from {target}"
             );
         }
