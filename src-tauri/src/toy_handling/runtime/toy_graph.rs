@@ -475,6 +475,35 @@ mod tests {
         );
     }
 
+    /// Diagnostics show a stroker's last position like a vibrator's level.
+    #[test]
+    fn a_strokers_moves_show_in_the_snapshot() {
+        let mut linear = feature(0, VCFeatureType::Linear, vec![]);
+        linear.penetration_system.pen_system_type = PenetrationSystemType::Sps;
+        linear.stroker.idle_position = Some(0.5);
+        let mut h = Harness::new(vec![linear]);
+        let sent = h.tick();
+        assert_eq!(sent.len(), 1);
+        let snapshot = h.graph.snapshot();
+        let stroke = snapshot
+            .sinks
+            .iter()
+            .find(|s| s.target.port.as_ref() == "Linear_0")
+            .expect("the stroker's sink");
+        assert_eq!(stroke.last, Some(0.5));
+        h.graph.reset();
+        assert_eq!(
+            h.graph
+                .snapshot()
+                .sinks
+                .iter()
+                .find(|s| s.target.port.as_ref() == "Linear_0")
+                .unwrap()
+                .last,
+            None
+        );
+    }
+
     #[test]
     fn strokers_on_sps_go_to_their_idle_position_before_any_contact() {
         let mut linear = feature(0, VCFeatureType::Linear, vec![]);
