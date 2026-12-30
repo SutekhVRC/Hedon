@@ -10,8 +10,9 @@ A copy of [buttplug_server](https://crates.io/crates/buttplug_server)
   slower than its 32 mm/s minimum, until the next command, so it drifts
   once Hedon stops sending.
 - `src/device/protocol_impl/lovense/`: the Lovense Solace Pro's stop sends
-  `Mply:0:0;` (range zeroed, as the Solace's does) instead of `Mply:0:20;`,
-  which left it moving after a stop or panic. And a stop holds the
+  nothing to the toy (`StrokerStop::Hold`). It stops as soon as the
+  position updates stop, and `Mply:0:20;` or `Mply:0:0;` set it stroking
+  on its own, which left it moving after a stop or panic. And a stop holds the
   position updater where it last sent the toy, in one lock with the goal,
   so a stop arriving mid-step can't send it back towards an older goal.
 - `Cargo.toml`: no `readme` line, since the README isn't copied.

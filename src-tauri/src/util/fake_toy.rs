@@ -351,5 +351,10 @@ mod tests {
             late_panic.is_empty(),
             "still moving after panic: {late_panic:?}"
         );
+        // Mply would set the Solace Pro stroking on its own
+        for (label, sent) in [("Test off", &after_test), ("panic", &after_panic)] {
+            let mply: Vec<_> = sent.iter().filter(|(_, s)| s.starts_with("Mply")).collect();
+            assert!(mply.is_empty(), "Mply sent after {label}: {mply:?}");
+        }
     }
 }

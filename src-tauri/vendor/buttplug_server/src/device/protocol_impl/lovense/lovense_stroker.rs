@@ -44,8 +44,18 @@ impl Goal {
   }
 }
 
+/// What a stop sends, besides holding the position updater where it is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum StrokerStop {
+  /// `Mply:0:0;`, the range zeroed (the Solace)
+  MplyZeroRange,
+  /// Nothing. Hedon: the Solace Pro stops when the position updates do,
+  /// and `Mply:0:0;` or `Mply:0:20;` would set it stroking on its own
+  Hold,
+}
+
 /// The oscillate command: `Mply:<speed>:<range>;`. A stop zeroes the range
-/// when `zero_range` (the Solace, and in Hedon the Solace Pro too).
+/// when `zero_range`.
 fn mply(speed: u32, zero_range: bool) -> String {
   format!(
     "Mply:{}:{};",
@@ -68,20 +78,17 @@ impl LovenseStrokerState {
 
 pub struct LovenseStroker {
   state: Arc<LovenseStrokerState>,
-  need_range_zerod: bool,
+  stop: StrokerStop,
 }
 
 impl LovenseStroker {
-  pub fn new(hardware: Arc<Hardware>, need_range_zerod: bool) -> Self {
+  pub fn new(hardware: Arc<Hardware>, stop: StrokerStop) -> Self {
     let state = Arc::new(LovenseStrokerState::new());
     buttplug_core::spawn!(
       "LovenseStroker update linear movement",
       update_linear_movement(hardware.clone(), state.clone(),)
     );
-    Self {
-      state,
-      need_range_zerod,
-    }
+    Self { state, stop }
   }
 }
 
@@ -123,12 +130,16 @@ impl ProtocolHandler for LovenseStroker {
   ) -> Result<Vec<HardwareCommand>, ButtplugDeviceError> {
     if speed == 0 {
       self.state.goal.lock().unwrap().stop = true;
+      if self.stop == StrokerStop::Hold {
+        return Ok(vec![]);
+      }
     }
+    let zero_range = self.stop == StrokerStop::MplyZeroRange;
     Ok(vec![
       HardwareWriteCmd::new(
         &[feature_id],
         Endpoint::Tx,
-        mply(speed, self.need_range_zerod).into_bytes(),
+        mply(speed, zero_range).into_bytes(),
         false,
       )
       .into(),
