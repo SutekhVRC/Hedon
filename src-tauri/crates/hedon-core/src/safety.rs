@@ -283,11 +283,38 @@ impl SafetyLayer {
         level: f64,
         duration_ms: Option<u32>,
     ) -> Option<ClampedCmd> {
+        self.make(target, level, duration_ms, true)
+    }
+
+    /// As [`clamp`](Self::clamp), but the level is only kept to 0..=1, not
+    /// scaled by the master intensity or capped: for a warning the wearer
+    /// must always get, such as a shocker's beep when it's armed. Still
+    /// refused while panicked, unarmed or rate limited.
+    pub fn clamp_unscaled(
+        &self,
+        target: PortId,
+        level: f64,
+        duration_ms: Option<u32>,
+    ) -> Option<ClampedCmd> {
+        self.make(target, level, duration_ms, false)
+    }
+
+    fn make(
+        &self,
+        target: PortId,
+        level: f64,
+        duration_ms: Option<u32>,
+        scaled: bool,
+    ) -> Option<ClampedCmd> {
         let mut state = self.state.lock();
         if !state.may_send_to(&target.module) {
             return None;
         }
-        let level = state.level_for(&target.module, level);
+        let level = if scaled {
+            state.level_for(&target.module, level)
+        } else {
+            unit(level)
+        };
         let longest = state
             .policies
             .get(&target.module)
@@ -442,6 +469,38 @@ mod tests {
             cause: None,
             depth,
         }
+    }
+
+    #[test]
+    fn unscaled_commands_keep_their_level_but_not_past_panic_or_arming() {
+        let safety = SafetyLayer::default();
+        safety.set_intensity(0.0);
+        assert_eq!(safety.clamp(target(), 0.5, Some(600)).unwrap().level(), 0.0);
+        let beep = safety.clamp_unscaled(target(), 0.5, Some(600)).unwrap();
+        assert_eq!(beep.level(), 0.5);
+        assert_eq!(beep.duration_ms(), Some(600));
+        assert_eq!(
+            safety.clamp_unscaled(target(), 7.0, None).unwrap().level(),
+            1.0
+        );
+
+        safety.panic();
+        assert!(safety.clamp_unscaled(target(), 0.5, None).is_none());
+        safety.resume();
+
+        safety.set_policy(
+            target().module,
+            TargetPolicy {
+                requires_arming: true,
+                ..TargetPolicy::default()
+            },
+        );
+        assert!(safety.clamp_unscaled(target(), 0.5, None).is_none());
+        safety.arm(target().module);
+        assert_eq!(
+            safety.clamp_unscaled(target(), 0.5, None).unwrap().level(),
+            0.5
+        );
     }
 
     #[test]
