@@ -375,7 +375,9 @@ function ToySection({
                     {stepLabel(prefix.slice(motor.length + 1))} sent
                     <span className="font-normal text-theme-muted">
                       {" "}
-                      (before master intensity)
+                      {motorName.startsWith("Linear")
+                        ? "(position)"
+                        : "(before master intensity)"}
                     </span>
                   </span>
                   <Level value={sent.value} />

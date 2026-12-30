@@ -399,6 +399,7 @@ impl GraphBuilder {
                 target: sink.target,
                 duration_ms: sink.duration_ms,
                 stroke: sink.stroke,
+                last: None,
             })
             .collect();
         let mut event_wires = Vec::new();
@@ -474,6 +475,9 @@ struct EventSink {
     duration_ms: Option<u32>,
     /// Position commands for a stroker (see `add_stroke_sink`).
     stroke: bool,
+    /// A stroker's last position, before the safety layer, for views
+    /// (`snapshot`). Other event sinks send one-off events and keep none.
+    last: Option<f64>,
 }
 
 /// The level an event sink sends for an event's value, if any.
@@ -586,9 +590,12 @@ impl Graph {
                     }
                 }
                 let Some(level) = level else { continue };
-                for sink in &self.event_sinks {
+                for sink in &mut self.event_sinks {
                     if sink.node != i || sink.port != event.port {
                         continue;
+                    }
+                    if sink.stroke && matches!(value, Value::Float(_)) {
+                        sink.last = Some(level);
                     }
                     // Refused (panic, not armed, rate limit): dropped, never
                     // replayed
@@ -653,6 +660,9 @@ impl Graph {
             }
         }
         for sink in &mut self.sinks {
+            sink.last = None;
+        }
+        for sink in &mut self.event_sinks {
             sink.last = None;
         }
     }
@@ -748,6 +758,16 @@ impl Graph {
                     .map(|(name, value)| (PortId::new(node.id.clone(), name), *value))
             })
             .collect();
+        // Level sinks, then strokers' position sinks: what each last sent
+        let strokes = self
+            .event_sinks
+            .iter()
+            .filter(|sink| sink.stroke)
+            .map(|sink| SinkValue {
+                from: PortId::new(self.nodes[sink.node].id.clone(), sink.port.as_ref()),
+                target: sink.target.clone(),
+                last: sink.last,
+            });
         let sinks = self
             .sinks
             .iter()
@@ -759,6 +779,7 @@ impl Graph {
                     last: sink.last,
                 }
             })
+            .chain(strokes)
             .collect();
         let mut events: Vec<(PortId, u64)> = self
             .event_counts
