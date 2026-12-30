@@ -74,7 +74,7 @@
   },
   "productName": "Hedon",
   "mainBinaryName": "Hedon",
-  "version": "0.11.24",
+  "version": "0.11.25",
   "identifier": "com.hedon",
   "plugins": {
     "updater": {
