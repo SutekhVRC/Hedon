@@ -96,6 +96,11 @@ dbus = "0.9.7"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-updater = "2"
 
+[dev-dependencies]
+# A fake toy for tests (util/fake_toy.rs)
+async-trait = "0.1"
+uuid = "1"
+
 # The Handy 2 stops at the positions it's sent (vendor/buttplug_server/HEDON.md)
 [patch.crates-io]
 buttplug_server = { path = "vendor/buttplug_server" }
