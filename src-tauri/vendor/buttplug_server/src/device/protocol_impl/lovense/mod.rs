@@ -17,7 +17,7 @@ use lovense_max::LovenseMax;
 use lovense_multi_actuator::LovenseMultiActuator;
 use lovense_rotate_vibrator::LovenseRotateVibrator;
 use lovense_single_actuator::LovenseSingleActuator;
-use lovense_stroker::LovenseStroker;
+use lovense_stroker::{LovenseStroker, StrokerStop};
 
 use crate::device::{
   hardware::{Hardware, HardwareCommand, HardwareEvent, HardwareSubscribeCmd, HardwareWriteCmd},
@@ -227,9 +227,14 @@ impl ProtocolInitializer for LovenseInitializer {
     );
 
     if device_type == "BA" || device_type == "H" {
-      // Hedon: the Solace Pro (BA) keeps stroking after Mply:0:20, so its
-      // stop zeroes the range too, as the Solace's (H) does
-      Ok(Arc::new(LovenseStroker::new(hardware, true)))
+      // Hedon: the Solace Pro (BA) stops when the position updates do, and
+      // an Mply stop sets it stroking on its own, so its stop sends nothing
+      let stop = if device_type == "H" {
+        StrokerStop::MplyZeroRange
+      } else {
+        StrokerStop::Hold
+      };
+      Ok(Arc::new(LovenseStroker::new(hardware, stop)))
     } else if output_count == 1 {
       Ok(Arc::new(LovenseSingleActuator::default()))
     } else if lovense_max {
