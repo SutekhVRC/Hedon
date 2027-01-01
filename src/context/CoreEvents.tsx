@@ -401,8 +401,7 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
 
   // Errors reported by the backend's error signal handler
   useEffect(() => {
-    const unlistenPromise = listen<FrontendError>(LISTEN.ERROR, (event) => {
-      const payload = event.payload;
+    const show = (payload: FrontendError) => {
       switch (payload.kind) {
         case "Error":
           toast.error(payload.data);
@@ -413,7 +412,16 @@ export function CoreEventProvider({ children }: { children: React.ReactNode }) {
         default:
           assertExhaustive(payload);
       }
-    });
+    };
+    const unlistenPromise = listen<FrontendError>(LISTEN.ERROR, (event) =>
+      show(event.payload),
+    );
+    // Then what came before the window listened (e.g. an unreadable
+    // settings file), once
+    unlistenPromise
+      .then(() => invoke<FrontendError[]>(INVOKE.TAKE_STARTUP_NOTICES))
+      .then((early) => early.forEach(show))
+      .catch((e) => console.warn("startup notices:", e));
 
     return () => {
       unlistenPromise.then((unlisten) => unlisten());
