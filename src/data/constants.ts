@@ -21,6 +21,7 @@ export const INVOKE = {
   ENABLE: "hedon_enable",
   DISABLE: "hedon_disable",
   GET_CONFIG: "get_hedon_config",
+  TAKE_STARTUP_NOTICES: "take_startup_notices",
   SET_CONFIG: "set_hedon_config",
   RESET_CONFIG: "reset_hedon_config",
   OPEN_BROWSER: "open_default_browser",

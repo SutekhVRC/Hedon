@@ -153,6 +153,7 @@ pub fn run(context: tauri::Context<tauri::Wry>, extensions: Extensions) {
             frontend_native::hedon_enable,
             frontend_native::hedon_disable,
             frontend_native::get_hedon_config,
+            error_signal_handler::reporter::take_startup_notices,
             frontend_native::set_hedon_config,
             frontend_native::reset_hedon_config,
             frontend_native::get_toy_connection,

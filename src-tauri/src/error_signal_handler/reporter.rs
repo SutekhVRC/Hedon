@@ -7,6 +7,10 @@
  * shows it in the app, skipping repeats of the same problem for a while so a
  * failure inside a loop doesn't flood the screen.
  *
+ * Problems found while starting (an unreadable settings file, say) come
+ * before the window listens, so they're held until it asks for them
+ * (`take_startup_notices`), and shown then.
+ *
  * Errors from a command the frontend called go back as that command's
  * result instead, so they aren't shown twice.
  */
@@ -146,13 +150,47 @@ pub async fn notice_handler(
             Severity::Error => FrontendError::Error(notice.message),
             Severity::Warning => FrontendError::Warning(notice.message),
         };
-        emit_error(&app_handle, shown);
+        if let Some(shown) = hold(shown) {
+            emit_error(&app_handle, shown);
+        }
     }
+}
+
+/// Notices waiting for the window, until it first asks (then None).
+static STARTUP: parking_lot::Mutex<Option<Vec<FrontendError>>> =
+    parking_lot::Mutex::new(Some(Vec::new()));
+
+/// Keeps `shown` for the window if it hasn't asked yet; else gives it back
+/// to be shown now.
+fn hold(shown: FrontendError) -> Option<FrontendError> {
+    match STARTUP.lock().as_mut() {
+        Some(waiting) => {
+            waiting.push(shown);
+            None
+        }
+        None => Some(shown),
+    }
+}
+
+/// The notices from before the window listened, once; after this they're
+/// shown as they come. The window calls it once it listens for them.
+#[tauri::command]
+pub fn take_startup_notices() -> Vec<FrontendError> {
+    STARTUP.lock().take().unwrap_or_default()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notices_wait_for_the_window_then_come_straight_away() {
+        assert!(hold(FrontendError::Warning("early".into())).is_none());
+        let waiting = take_startup_notices();
+        assert!(matches!(&waiting[..], [FrontendError::Warning(m)] if m == "early"));
+        assert!(hold(FrontendError::Warning("later".into())).is_some());
+        assert!(take_startup_notices().is_empty());
+    }
 
     fn notice(module: &'static str, code: &'static str) -> Notice {
         Notice {
