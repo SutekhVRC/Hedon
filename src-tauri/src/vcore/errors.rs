@@ -152,9 +152,13 @@ pub mod backend {
         ReadFailure,
         #[error("The toy's saved settings couldn't be read.")]
         DeserializeError,
-        /// Like DeserializeError, and the file was renamed to `.json.bad`
-        #[error("The toy's saved settings couldn't be read. The old file was kept with .bad on the end.")]
+        /// Like DeserializeError, and the file was moved to `.json.bad-<date>`
+        #[error("The toy's saved settings couldn't be read. The old file was kept with .bad and the date on the end.")]
         CorruptSetAside,
+        /// Some of it was read; the rest went back to its defaults, and the
+        /// file was kept as it was (`.json.bad-<date>`). The config is loaded.
+        #[error("Some of the toy's saved settings couldn't be read and went back to their defaults. The old file was kept with .bad and the date on the end.")]
+        PartlyRead,
         #[error("This toy has no saved settings.")]
         OfflineToyConfigNotFound,
         #[error("The toy's settings couldn't be converted for saving.")]

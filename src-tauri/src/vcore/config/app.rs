@@ -8,14 +8,20 @@ use ts_rs::TS;
 use crate::{
     error_signal_handler::reporter::ErrorReporter,
     osc::OSCNetworking,
-    util::fs::{
-        build_path_dir, build_path_file, file_exists, get_config_dir, path_exists,
-        set_aside_bad_file,
+    util::{
+        fs::{
+            build_path_dir, build_path_file, file_exists, get_config_dir, path_exists,
+            set_aside_bad_file,
+        },
+        settings_file,
     },
     vcore::errors::backend::HedonConfigError,
 };
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
+// A setting missing from the file (or left out as unreadable) takes its
+// default, rather than the whole file failing
+#[serde(default)]
 pub struct HedonConfig {
     // Change networking to an enum between OSCQuery and setting bind and remote.
     pub networking: OSCNetworking,
@@ -211,10 +217,11 @@ pub fn config_load(
     Ok(load_config_file(Path::new(&vc_config_file), reporter))
 }
 
-/// Reads the config at `path`. If it can't be used, Hedon runs on the
-/// defaults and says so:
-/// - a file that isn't valid settings is renamed to `Config.json.bad` and
-///   replaced with the defaults, so the user can still look at it;
+/// Reads the config at `path`, and says so when it can't all be used:
+/// - a setting that can't be read goes back to its default, and the file
+///   is kept as it was as `Config.json.bad-<date>` (settings_file.rs);
+/// - a file that isn't settings at all is moved there and replaced with
+///   the defaults, so the user can still look at it;
 /// - a file that can't be read is left alone (it may be a passing problem,
 ///   like permissions), but the next settings change will overwrite it.
 fn load_config_file(path: &Path, reporter: &ErrorReporter) -> HedonConfig {
@@ -233,12 +240,32 @@ fn load_config_file(path: &Path, reporter: &ErrorReporter) -> HedonConfig {
         }
     };
 
-    match serde_json::from_str::<HedonConfig>(&contents) {
-        Ok(config) => {
+    match settings_file::read::<HedonConfig>(&contents) {
+        settings_file::Read::Whole(config) => {
             info!("Config Loaded Successfully!");
             config
         }
-        Err(e) => {
+        settings_file::Read::Partly(config, left_out) => {
+            let parts: Vec<&str> = left_out.iter().map(|l| l.path.as_str()).collect();
+            warn!("Left out of {}: {}", path.display(), parts.join(", "));
+            let kept = match settings_file::back_up(path, &contents) {
+                Ok(bad) => format!(" The old file is kept as {}.", bad.display()),
+                Err(e) => {
+                    warn!("Couldn't keep a copy of the config: {}", e);
+                    String::new()
+                }
+            };
+            reporter.warning(
+                "config",
+                "config_partly_read",
+                format!(
+                    "Some of your settings couldn't be read and went back to their defaults: {}.{kept}",
+                    parts.join(", ")
+                ),
+            );
+            config
+        }
+        settings_file::Read::Unreadable(e) => {
             logerr!("Failed to parse {}: {}", path.display(), e);
             let kept = match set_aside_bad_file(path) {
                 Ok(bad) => format!(" The old file was kept as {}.", bad.display()),
@@ -280,15 +307,62 @@ mod tests {
         let config = load_config_file(&path, &reporter);
         assert_eq!(config.theme, HedonConfig::default().theme);
 
-        let bad = path.with_file_name("Config.json.bad");
-        assert_eq!(fs::read_to_string(&bad).unwrap(), "{ not json");
+        let bad = backups(&path);
+        assert_eq!(bad.len(), 1);
+        assert_eq!(fs::read_to_string(&bad[0]).unwrap(), "{ not json");
         let rewritten: HedonConfig =
             serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(rewritten.theme, HedonConfig::default().theme);
 
         let notice = notices.try_recv().unwrap();
         assert_eq!(notice.code, "config_corrupt");
-        assert!(notice.message.contains("Config.json.bad"));
+        assert!(notice.message.contains("Config.json.bad-"));
+
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    /// The `Config.json.bad-<date>` files next to `path`.
+    fn backups(path: &Path) -> Vec<std::path::PathBuf> {
+        fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with("Config.json.bad-")
+            })
+            .collect()
+    }
+
+    /// A setting this build can't read (from a newer build, say) goes back
+    /// to its default; the others stay, and the file is kept as it was.
+    #[test]
+    fn a_setting_that_cant_be_read_goes_back_to_its_default() {
+        let mut value = serde_json::to_value(HedonConfig::default()).unwrap();
+        value["theme"] = "other".into();
+        value["scan_length"] = 12.5.into();
+        let text = value.to_string();
+        let path = temp_config("partly", &text);
+        let (reporter, mut notices) = ErrorReporter::channel();
+
+        let config = load_config_file(&path, &reporter);
+        assert_eq!(config.theme, "other");
+        assert_eq!(config.scan_length, HedonConfig::default().scan_length);
+
+        let bad = backups(&path);
+        assert_eq!(bad.len(), 1);
+        assert_eq!(fs::read_to_string(&bad[0]).unwrap(), text);
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            text,
+            "kept until the next save"
+        );
+
+        let notice = notices.try_recv().unwrap();
+        assert_eq!(notice.code, "config_partly_read");
+        assert!(notice.message.contains("scan_length"), "{}", notice.message);
 
         fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }

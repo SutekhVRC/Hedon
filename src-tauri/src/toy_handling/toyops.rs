@@ -17,7 +17,10 @@ use crate::{
         },
         FromFrontend, ToBackend, ToFrontend,
     },
-    util::fs::{file_exists, set_aside_bad_file},
+    util::{
+        fs::{file_exists, set_aside_bad_file},
+        settings_file,
+    },
     vcore::config::toy_location::toy_settings_path,
     vcore::errors::{
         self,
@@ -218,9 +221,13 @@ impl VCToy {
     /// settings, if there's no file there or it doesn't fit this toy.
     pub fn reload_toy_config(&mut self) -> bool {
         let current = self.config.clone();
-        let loaded = self.load_toy_config();
+        // Read in part counts: what couldn't be read is on its defaults
+        let loaded = matches!(
+            self.load_toy_config(),
+            Ok(()) | Err(HedonToyConfigError::PartlyRead)
+        );
         match self.config.clone() {
-            Some(conf) if loaded.is_ok() && self.config_fits(&conf) => {
+            Some(conf) if loaded && self.config_fits(&conf) => {
                 self.apply_config(&conf);
                 true
             }
@@ -268,9 +275,22 @@ impl VCToy {
                 }
             };
 
-            let config: VCToyConfig = match serde_json::from_str(&con) {
-                Ok(vc_toy_config) => vc_toy_config,
-                Err(e) => {
+            let config: VCToyConfig = match settings_file::read(&con) {
+                settings_file::Read::Whole(vc_toy_config) => vc_toy_config,
+                settings_file::Read::Partly(vc_toy_config, left_out) => {
+                    let parts: Vec<&str> = left_out.iter().map(|l| l.path.as_str()).collect();
+                    warn!(
+                        "Left out of toy config {}: {}",
+                        config_path,
+                        parts.join(", ")
+                    );
+                    if let Err(e) = settings_file::back_up(Path::new(&config_path), &con) {
+                        warn!("Couldn't keep a copy of the toy config: {}", e);
+                    }
+                    self.config = Some(vc_toy_config);
+                    return Err(errors::backend::HedonToyConfigError::PartlyRead);
+                }
+                settings_file::Read::Unreadable(e) => {
                     warn!("Couldn't parse toy config {}: {}", config_path, e);
                     self.config = None;
                     // The toy is about to be saved with defaults: keep the
