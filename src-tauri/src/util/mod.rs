@@ -8,6 +8,7 @@ pub mod fs;
 pub mod log_file;
 pub mod net;
 pub mod renamed_folders;
+pub mod settings_file;
 pub mod toy_service;
 pub mod vrchat_osc;
 pub mod webview_data;

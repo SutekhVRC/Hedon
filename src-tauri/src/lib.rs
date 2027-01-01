@@ -31,6 +31,9 @@ pub mod embed {
     pub use crate::toy_handling::toyops::{
         LevelTweaks, ProcessingMode, ToyParameter, VCFeatureType, VCToyFeature,
     };
+    /// Reading settings files that may be partly unreadable, and dated
+    /// backups of them.
+    pub use crate::util::settings_file;
     /// What `Extensions::toy_settings_location` is asked.
     pub use crate::vcore::config::toy_location::ToySettingsQuery;
 }

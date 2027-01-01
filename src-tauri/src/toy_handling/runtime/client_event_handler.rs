@@ -149,6 +149,12 @@ pub async fn client_event_handler(
                     // Load config with existing toy name
                     match toy.load_toy_config() {
                         Ok(()) => info!("Toy config loaded successfully."),
+                        // What was read is kept, the rest is on defaults
+                        Err(e @ HedonToyConfigError::PartlyRead) => reporter.warning(
+                            "toys",
+                            "toy_config_partly_read",
+                            format!("{}: {e}", toy.toy_name),
+                        ),
                         // The toy starts on defaults, which are saved over
                         // the file (a corrupt one was kept as .bad first)
                         Err(

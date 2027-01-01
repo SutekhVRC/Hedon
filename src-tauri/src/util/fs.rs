@@ -5,14 +5,13 @@ use std::{
 };
 use tauri::{AppHandle, Manager};
 
-/// Renames a settings file that couldn't be read to `<path>.bad`
-/// (replacing an older one), so it's kept for the user instead of being
-/// overwritten with defaults. Returns the new path.
+/// Moves a settings file that couldn't be read to `<name>.bad-<date>`
+/// (never over an older one, see settings_file.rs), so it's kept for the
+/// user instead of being overwritten with defaults. Returns the new path.
 pub fn set_aside_bad_file(path: &Path) -> std::io::Result<PathBuf> {
-    let mut bad = path.as_os_str().to_owned();
-    bad.push(".bad");
-    let bad = PathBuf::from(bad);
-    std::fs::rename(path, &bad)?;
+    let text = std::fs::read_to_string(path)?;
+    let bad = super::settings_file::back_up(path, &text)?;
+    std::fs::remove_file(path)?;
     Ok(bad)
 }
 
@@ -72,13 +71,20 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("Config.json");
 
-        std::fs::write(dir.join("Config.json.bad"), "older").unwrap();
+        std::fs::write(&path, "older").unwrap();
+        let older = set_aside_bad_file(&path).unwrap();
         std::fs::write(&path, "not json").unwrap();
 
         let bad = set_aside_bad_file(&path).unwrap();
-        assert_eq!(bad, dir.join("Config.json.bad"));
+        assert_ne!(bad, older, "never over an older one");
+        assert!(bad
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("Config.json.bad-"));
         assert!(!path.exists());
         assert_eq!(std::fs::read_to_string(&bad).unwrap(), "not json");
+        assert_eq!(std::fs::read_to_string(&older).unwrap(), "older");
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

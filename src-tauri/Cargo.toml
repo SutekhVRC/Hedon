@@ -61,6 +61,8 @@ log = "0.4.17"
 # The log file (util/log_file.rs): redaction and UTC timestamps
 regex = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# Settings files: which part failed to read (util/settings_file.rs)
+serde_path_to_error = "0.1"
 open = "5.3.3"
 dyn-clone = "1.0.20"
 tauri-plugin-single-instance = { version = "2" }

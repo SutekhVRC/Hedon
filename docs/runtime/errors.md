@@ -109,8 +109,15 @@ Use `unwrap` only in tests. In app code:
 
 ## Settings files that can't be read
 
-`Config.json` and toy configs that aren't valid are renamed to `*.json.bad`
-before defaults are written over them, and the user is told. A config file
-that can't be opened at all is left alone, and Hedon runs on defaults.
-See `load_config_file` in `vcore/config/app.rs` and `load_toy_config` in
-`toy_handling/toyops.rs`.
+`Config.json` and toy configs are read with `util/settings_file.rs`, so one
+bad part (from a newer build, say) doesn't cost the whole file:
+- a setting that can't be read goes back to its default, and an item in a
+  list that can't be read is left out whole;
+- the file is kept as it was, as `<name>.bad-<date>-<time>`, never over an
+  older backup, and the user is told what went back to its defaults;
+- a file that isn't settings at all is moved to that name before defaults
+  are written over it, and the user is told.
+
+A config file that can't be opened at all is left alone, and Hedon runs on
+defaults. See `load_config_file` in `vcore/config/app.rs` and
+`load_toy_config` in `toy_handling/toyops.rs`.

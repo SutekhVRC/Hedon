@@ -162,9 +162,12 @@ impl VCToyConfig {
                 }
             };
 
-            let config: VCToyConfig = match serde_json::from_str(&con) {
-                Ok(vc_toy_config) => vc_toy_config,
-                Err(_) => {
+            // Only read here, never saved: what can't be read is just on
+            // its defaults (loading the toy keeps a copy, toyops.rs)
+            let config: VCToyConfig = match crate::util::settings_file::read(&con) {
+                crate::util::settings_file::Read::Whole(vc_toy_config)
+                | crate::util::settings_file::Read::Partly(vc_toy_config, _) => vc_toy_config,
+                crate::util::settings_file::Read::Unreadable(_) => {
                     return Err(errors::backend::HedonToyConfigError::DeserializeError);
                 }
             };
