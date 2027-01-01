@@ -50,10 +50,10 @@ body {
 }
 
 /*
- * An app, not a page: dragging across labels, buttons and lists selects
- * nothing. What you type, code and logs, and the toasts stay selectable, so
- * names, addresses and errors can still be copied. Anything else can opt in
- * with select-text.
+ * An app, not a page: dragging across labels, buttons, lists and pop-ups
+ * selects nothing. What you type, code and logs stay selectable, so names,
+ * addresses and errors can still be copied. Anything else can opt in with
+ * select-text.
  */
 body {
   user-select: none;
@@ -63,8 +63,7 @@ input,
 textarea,
 [contenteditable="true"],
 pre,
-code,
-[data-sonner-toast] {
+code {
   user-select: text;
   -webkit-user-select: text;
 }
