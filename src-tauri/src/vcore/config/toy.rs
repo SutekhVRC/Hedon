@@ -106,7 +106,7 @@ impl VCToyAnatomy {
         }
     }
 
-    pub fn from_fe(&mut self, anatomy_type: FeVCToyAnatomy) {
+    pub fn apply_fe(&mut self, anatomy_type: FeVCToyAnatomy) {
         match anatomy_type {
             FeVCToyAnatomy::Anus => *self = Self::Anus,
             FeVCToyAnatomy::Breasts => *self = Self::Breasts,

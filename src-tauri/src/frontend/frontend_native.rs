@@ -12,7 +12,7 @@ use crate::{
             FeBrowserLink, FeHedonConfig, FeOscQueryStatus, FeToyAlter, FeToyEvent,
             FeVCFeatureType, FeVCToy,
         },
-        FromFrontend, ToFrontend,
+        ApplyFrontend, ToFrontend,
     },
     vcore::{
         errors::{
@@ -230,11 +230,11 @@ pub fn alter_toy(
                         let config = toy.config_mut();
                         config.osc_data = fe_toy.osc_data;
                         config.bt_update_rate = fe_toy.bt_update_rate;
-                        config.anatomy.from_fe(fe_toy.toy_anatomy);
+                        config.anatomy.apply_fe(fe_toy.toy_anatomy);
 
                         // Overwrite all features in the state handled toy.
                         for fe_feature in fe_toy.features {
-                            if !toy.parsed_toy_features.from_frontend(fe_feature.clone()) {
+                            if !toy.parsed_toy_features.apply_frontend(fe_feature.clone()) {
                                 logerr!("Failed to convert FeVCToyFeature to VCToyFeature");
                                 return Err(VCFeError::AlterToyFailure(
                                     ToyAlterError::NoFeatureIndex,
@@ -281,10 +281,10 @@ pub fn alter_toy(
 
                 offline_toy_config.osc_data = fe_toy.osc_data;
                 offline_toy_config.bt_update_rate = fe_toy.bt_update_rate;
-                offline_toy_config.anatomy.from_fe(fe_toy.toy_anatomy);
+                offline_toy_config.anatomy.apply_fe(fe_toy.toy_anatomy);
 
                 for f in fe_toy.features {
-                    if !offline_toy_config.features.from_frontend(f) {
+                    if !offline_toy_config.features.apply_frontend(f) {
                         return Err(VCFeError::AlterToyFailure(
                             ToyAlterError::OfflineToyNoFeatureIndex,
                         ));

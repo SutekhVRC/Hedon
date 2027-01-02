@@ -15,7 +15,7 @@ use crate::osc::data_watch::OscDataWatch;
 use crate::osc::logic::{toy_refresh, vc_disabled_osc_command_listen};
 use crate::osc::oscquery::OscQuery;
 use crate::osc::OscMode;
-use crate::toy_handling::runtime::toy_management_handler::toy_management_handler;
+use crate::toy_handling::runtime::toy_management_handler::{toy_management_handler, TmhSetup};
 use crate::toy_handling::toy_manager::ToyManager;
 use crate::vcore::config::toy_location::ToySettingsLocations;
 use crate::vcore::errors::VcoreError;
@@ -251,23 +251,25 @@ impl HedonState {
         }
 
         self.toy_management_h_thread = Some(
-            self.async_rt.spawn(toy_management_handler(
-                self.tme_recv_tx
+            self.async_rt.spawn(toy_management_handler(TmhSetup {
+                tme_send: self
+                    .tme_recv_tx
                     .take()
                     .expect("start_tmh runs once, at startup"),
-                self.tme_send_rx
+                tme_recv: self
+                    .tme_send_rx
                     .take()
                     .expect("start_tmh runs once, at startup"),
-                self.toy_manager().clone(),
-                self.config.networking.clone(),
-                self.safety.clone(),
-                self.diagnostics.clone(),
-                self.avatar_catalog.clone(),
-                self.oscquery.clone(),
-                self.osc_data.clone(),
+                core_toy_manager: self.toy_manager().clone(),
+                vc_config: self.config.networking.clone(),
+                safety: self.safety.clone(),
+                diagnostics: self.diagnostics.clone(),
+                avatar_catalog: self.avatar_catalog.clone(),
+                oscquery: self.oscquery.clone(),
+                osc_data: self.osc_data.clone(),
                 session_extensions,
-                self.app_handle.clone().expect("checked above"),
-            )),
+                app_handle: self.app_handle.clone().expect("checked above"),
+            })),
         );
         info!("TMH started");
         Ok(())

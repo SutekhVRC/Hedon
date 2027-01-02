@@ -435,19 +435,35 @@ async fn stop_listening(
         .shutdown_background();
 }
 
-pub async fn toy_management_handler(
-    tme_send: UnboundedSender<ToyManagementEvent>,
-    mut tme_recv: UnboundedReceiver<ToyManagementEvent>,
-    mut core_toy_manager: ToyManager,
-    mut vc_config: OSCNetworking,
-    safety: SafetyLayer,
-    diagnostics: Diagnostics,
-    avatar_catalog: AvatarCatalog,
-    oscquery: OscQuery,
-    osc_data: OscDataWatch,
-    mut session_extensions: Vec<Box<dyn SessionExtension>>,
-    app_handle: AppHandle,
-) {
+/// Everything the toy management handler starts with.
+pub struct TmhSetup {
+    pub tme_send: UnboundedSender<ToyManagementEvent>,
+    pub tme_recv: UnboundedReceiver<ToyManagementEvent>,
+    pub core_toy_manager: ToyManager,
+    pub vc_config: OSCNetworking,
+    pub safety: SafetyLayer,
+    pub diagnostics: Diagnostics,
+    pub avatar_catalog: AvatarCatalog,
+    pub oscquery: OscQuery,
+    pub osc_data: OscDataWatch,
+    pub session_extensions: Vec<Box<dyn SessionExtension>>,
+    pub app_handle: AppHandle,
+}
+
+pub async fn toy_management_handler(setup: TmhSetup) {
+    let TmhSetup {
+        tme_send,
+        mut tme_recv,
+        mut core_toy_manager,
+        mut vc_config,
+        safety,
+        diagnostics,
+        avatar_catalog,
+        oscquery,
+        osc_data,
+        mut session_extensions,
+        app_handle,
+    } = setup;
     let mut listening = false;
     let osc_watch = OscWatch {
         data: osc_data,
@@ -461,14 +477,14 @@ pub async fn toy_management_handler(
         if let Some(event) = tme_recv.recv().await {
             match event {
                 // Handle Toy Update Signals
-                ToyManagementEvent::Tu(tu) => match tu {
-                    ToyUpdate::AddToy(toy) => {
+                ToyManagementEvent::Tu(tu) => match *tu {
+                    ToyUpdate::Add(toy) => {
                         core_toy_manager.online_toys.insert(toy.toy_id, toy);
                     }
-                    ToyUpdate::RemoveToy(id) => {
+                    ToyUpdate::Remove(id) => {
                         core_toy_manager.online_toys.remove(&id);
                     }
-                    ToyUpdate::AlterToy(toy) => {
+                    ToyUpdate::Alter(toy) => {
                         core_toy_manager.online_toys.insert(toy.toy_id, toy);
                     }
                 },
@@ -533,12 +549,12 @@ pub async fn toy_management_handler(
             let Some(event) = event else { continue };
             match event {
                 // Handle Toy Update Signals
-                ToyManagementEvent::Tu(tu) => match tu {
-                    ToyUpdate::AddToy(toy) => {
+                ToyManagementEvent::Tu(tu) => match *tu {
+                    ToyUpdate::Add(toy) => {
                         core_toy_manager.online_toys.insert(toy.toy_id, toy.clone());
                         running_toys.insert(toy.toy_id, start_toy(&session, toy));
                     }
-                    ToyUpdate::RemoveToy(id) => {
+                    ToyUpdate::Remove(id) => {
                         if let Some(toy) = running_toys.remove(&id) {
                             // Its activity ends here too: no "stopped" follows
                             publish_connection(&session.events, toy.module.clone(), false);
@@ -553,12 +569,12 @@ pub async fn toy_management_handler(
                                     warn!("Toy {} thread failed to reach completion: {}", id, e)
                                 }
                             }
-                            info!("[TOY ID: {}] Stopped listening. (ToyUpdate::RemoveToy)", id);
+                            info!("[TOY ID: {}] Stopped listening. (ToyUpdate::Remove)", id);
                             core_toy_manager.online_toys.remove(&id);
                         }
                     }
-                    ToyUpdate::AlterToy(toy) => {
-                        debug!("Got ToyUpdate::AlterToy signal!");
+                    ToyUpdate::Alter(toy) => {
+                        debug!("Got ToyUpdate::Alter signal!");
                         match running_toys.get(&toy.toy_id) {
                             Some(running) => {
                                 // Fresh graph with the new settings (resets processor state)
@@ -570,7 +586,7 @@ pub async fn toy_management_handler(
                                     )
                                 }
                             }
-                            None => debug!("AlterToy for toy {} which isn't running", toy.toy_id),
+                            None => debug!("Alter for toy {} which isn't running", toy.toy_id),
                         }
                         core_toy_manager.online_toys.insert(toy.toy_id, toy);
                     }

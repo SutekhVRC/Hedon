@@ -15,7 +15,7 @@ use crate::{
         frontend_types::{
             FeLevelTweaks, FeProcessingMode, FeToyParameter, FeVCFeatureType, FeVCToyFeature,
         },
-        FromFrontend, ToBackend, ToFrontend,
+        ApplyFrontend, ToBackend, ToFrontend,
     },
     util::{
         fs::{file_exists, set_aside_bad_file},
@@ -545,33 +545,33 @@ impl VCToyFeature {
     }
 
     /*
-    pub fn from_fe(&mut self, fe_feature: FeVCToyFeature) {
+    pub fn apply_fe(&mut self, fe_feature: FeVCToyFeature) {
         self.feature_enabled = fe_feature.feature_enabled;
         // Not including feature type because the feature type is decided by the Server Core not the frontend user
         // we don't want to allow users to mutate feature types as it could break / make the feature unuseable until restart
-        //self.feature_type.from_fe(fe_feature.feature_type);
+        //self.feature_type.apply_fe(fe_feature.feature_type);
         self.flip_input_float = fe_feature.flip_input_float;
-        self.osc_parameters.from_frontend(fe_feature.osc_parameters);
-        self.feature_levels.from_fe(fe_feature.feature_levels);
+        self.osc_parameters.apply_frontend(fe_feature.osc_parameters);
+        self.feature_levels.apply_fe(fe_feature.feature_levels);
         self.smooth_enabled = fe_feature.smooth_enabled;
         self.rate_enabled = fe_feature.rate_enabled;
     }*/
 }
 
-impl FromFrontend<FeVCToyFeature> for VCToyFeature {
+impl ApplyFrontend<FeVCToyFeature> for VCToyFeature {
     type OutputType = bool;
 
-    fn from_frontend(&mut self, frontend_type: FeVCToyFeature) -> Self::OutputType {
+    fn apply_frontend(&mut self, frontend_type: FeVCToyFeature) -> Self::OutputType {
         self.feature_enabled = frontend_type.feature_enabled;
         // Not including feature type because the feature type is decided by the Server Core not the frontend user
         // we don't want to allow users to mutate feature types as it could break / make the feature unuseable until restart
-        //self.feature_type.from_fe(fe_feature.feature_type);
+        //self.feature_type.apply_fe(fe_feature.feature_type);
         self.flip_input_float = frontend_type.flip_input_float;
         self.osc_parameters
-            .from_frontend(frontend_type.osc_parameters);
+            .apply_frontend(frontend_type.osc_parameters);
         self.penetration_system
-            .from_frontend(frontend_type.penetration_system);
-        self.feature_levels.from_fe(frontend_type.feature_levels);
+            .apply_frontend(frontend_type.penetration_system);
+        self.feature_levels.apply_fe(frontend_type.feature_levels);
         self.smooth_enabled = frontend_type.smooth_enabled;
         self.rate_enabled = frontend_type.rate_enabled;
         self.stroker = frontend_type.stroker;
@@ -579,10 +579,10 @@ impl FromFrontend<FeVCToyFeature> for VCToyFeature {
     }
 }
 
-impl FromFrontend<Vec<FeToyParameter>> for Vec<ToyParameter> {
+impl ApplyFrontend<Vec<FeToyParameter>> for Vec<ToyParameter> {
     type OutputType = bool;
 
-    fn from_frontend(&mut self, frontend_type: Vec<FeToyParameter>) -> Self::OutputType {
+    fn apply_frontend(&mut self, frontend_type: Vec<FeToyParameter>) -> Self::OutputType {
         // Remove make not shit
         self.clear();
 
@@ -643,7 +643,7 @@ impl PartialEq<FeVCFeatureType> for VCFeatureType {
 
 impl VCFeatureType {
     #[allow(unused)] // Until need to mutate feature type which will probably never happen
-    pub fn from_fe(&mut self, fe_feature_type: FeVCFeatureType) {
+    pub fn apply_fe(&mut self, fe_feature_type: FeVCFeatureType) {
         match fe_feature_type {
             FeVCFeatureType::Constrict => *self = Self::Constrict,
             FeVCFeatureType::Inflate => *self = Self::Inflate,
@@ -655,7 +655,7 @@ impl VCFeatureType {
         }
     }
 
-    fn to_fe(&self) -> FeVCFeatureType {
+    fn to_fe(self) -> FeVCFeatureType {
         match self {
             VCFeatureType::Constrict => FeVCFeatureType::Constrict,
             VCFeatureType::Inflate => FeVCFeatureType::Inflate,
@@ -710,7 +710,7 @@ impl Default for LevelTweaks {
 }
 
 impl LevelTweaks {
-    pub fn from_fe(&mut self, fe_lt: FeLevelTweaks) {
+    pub fn apply_fe(&mut self, fe_lt: FeLevelTweaks) {
         self.idle_level = fe_lt.idle_level;
         self.maximum_level = fe_lt.maximum_level;
         self.minimum_level = fe_lt.minimum_level;
@@ -791,7 +791,7 @@ impl VCToyFeatures {
     }
 
     /*
-    pub fn from_fe(&mut self, fe_feature: FeVCToyFeature) -> bool {
+    pub fn apply_fe(&mut self, fe_feature: FeVCToyFeature) -> bool {
         let mut success = false;
         self.features.iter_mut().for_each(|f| {
             info!(
@@ -810,7 +810,7 @@ impl VCToyFeatures {
                     "FE Object and Loaded Object are Eq: {}: {:?}",
                     f.feature_index, f.feature_type
                 );
-                f.from_fe(fe_feature.clone());
+                f.apply_fe(fe_feature.clone());
                 success = true;
             }
         });
@@ -863,10 +863,10 @@ impl ToFrontend<Vec<FeVCToyFeature>> for Vec<VCToyFeature> {
     }
 }
 
-impl FromFrontend<FeVCToyFeature> for VCToyFeatures {
+impl ApplyFrontend<FeVCToyFeature> for VCToyFeatures {
     type OutputType = bool;
 
-    fn from_frontend(&mut self, frontend_feature: FeVCToyFeature) -> Self::OutputType {
+    fn apply_frontend(&mut self, frontend_feature: FeVCToyFeature) -> Self::OutputType {
         let mut success = false;
         self.features.iter_mut().for_each(|f| {
             info!(
@@ -888,7 +888,7 @@ impl FromFrontend<FeVCToyFeature> for VCToyFeatures {
                     "FE Object and Loaded Object are Eq: {}: {:?}",
                     f.feature_index, f.feature_type
                 );
-                f.from_frontend(frontend_feature.clone());
+                f.apply_frontend(frontend_feature.clone());
                 success = true;
             }
         });
