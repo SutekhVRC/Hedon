@@ -197,7 +197,7 @@ pub async fn toy_refresh(hedon_state_pointer: Arc<Mutex<HedonState>>, app_handle
 
                 let batt_send_err = sock.send(&battery_level_msg).await;
                 if batt_send_err.is_err() {
-                    warn!("Failed to send battery_level to {}", remote.to_string());
+                    warn!("Failed to send battery_level to {}", remote);
                 } else {
                     info!(
                         "Sent battery_level: {} to {}",

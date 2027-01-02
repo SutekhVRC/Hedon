@@ -286,7 +286,7 @@ impl ToBackend<(PenetrationSystemType, ProcessingMode)> for FePenetrationSystem 
 
     fn to_backend(&self) -> Self::OutputType {
         (
-            self.pen_system_type.clone(),
+            self.pen_system_type,
             self.pen_system_processing_mode.to_backend(),
         )
     }

@@ -63,7 +63,7 @@ impl ToFrontend<FePenetrationSystem> for PenetrationSystem {
         };
 
         FePenetrationSystem {
-            pen_system_type: self.pen_system_type.clone(),
+            pen_system_type: self.pen_system_type,
             pen_system_processing_mode: self.pen_system_processing_mode.to_frontend(),
             pen_system_input_filter,
         }

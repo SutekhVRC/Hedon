@@ -54,16 +54,13 @@ impl ToyPower {
     }
 }
 
-impl ToString for ToyPower {
-    fn to_string(&self) -> String {
+impl std::fmt::Display for ToyPower {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Pending => "Pending".to_owned(),
-            Self::Battery(level) => {
-                let m = 100.0 * level;
-                format!("{}%", m)
-            }
-            Self::NoBattery => "Powered".to_owned(),
-            Self::Offline => "Offline".to_owned(),
+            Self::Pending => write!(f, "Pending"),
+            Self::Battery(level) => write!(f, "{}%", 100.0 * level),
+            Self::NoBattery => write!(f, "Powered"),
+            Self::Offline => write!(f, "Offline"),
         }
     }
 }

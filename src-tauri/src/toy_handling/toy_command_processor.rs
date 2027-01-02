@@ -149,8 +149,10 @@ mod tests {
 
     #[test]
     fn test_button_level_is_range_then_intensity_then_flip() {
-        let mut levels = LevelTweaks::default();
-        levels.maximum_level = 0.8;
+        let levels = LevelTweaks {
+            maximum_level: 0.8,
+            ..Default::default()
+        };
         let safety = SafetyLayer::default();
 
         // Full intensity, no flip: unchanged from before

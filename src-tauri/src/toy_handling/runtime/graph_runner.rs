@@ -253,7 +253,7 @@ pub async fn graph_runner(
                     }
                 }
                 ticks = ticks.wrapping_add(1);
-                if ticks % SNAPSHOT_EVERY == 0 {
+                if ticks.is_multiple_of(SNAPSHOT_EVERY) {
                     values.update(&toys);
                 }
             }
