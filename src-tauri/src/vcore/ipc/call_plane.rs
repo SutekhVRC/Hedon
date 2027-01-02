@@ -54,9 +54,15 @@ pub enum ToyManagementEvent {
     Sig(TmSig),
 }
 
+/// Turning on and off one at a time: turning off lets go of the state lock
+/// while it waits for Buttplug, so this keeps a turn on from starting in
+/// that gap.
+static ON_OFF: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 pub async fn native_hedon_disable(
     vc_state: tauri::State<'_, VCStateMutex>,
 ) -> Result<(), VCFeError> {
+    let _one_at_a_time = ON_OFF.lock().await;
     let mut vc_lock = vc_state.0.lock();
     trace!("Got vc_lock");
     if let RunningState::Stopped = vc_lock.running {
@@ -68,13 +74,21 @@ pub async fn native_hedon_disable(
     trace!("TUH destroyed");
 
     // Without a toy service (none chosen, or it dropped while on) there are
-    // no toys to stop, and turning off still has to work
-    if let Some(bpc) = vc_lock.bp_client.as_ref() {
-        let _ = bpc.stop_scanning().await;
-        if let Err(e) = bpc.stop_all_devices().await {
+    // no toys to stop, and turning off still has to work. Waits for
+    // Buttplug without holding the state lock, so a slow Bluetooth stack
+    // can't hold up panic, OSC or the window
+    let stops = vc_lock
+        .bp_client
+        .as_ref()
+        .map(|bpc| (bpc.stop_scanning(), bpc.stop_all_devices()));
+    if let Some((stop_scanning, stop_all)) = stops {
+        drop(vc_lock);
+        let _ = stop_scanning.await;
+        if let Err(e) = stop_all.await {
             warn!("Couldn't stop every toy while turning off: {}", e);
         }
         info!("ButtplugClient stopped operations");
+        vc_lock = vc_state.0.lock();
     }
     scan::scan_stopped();
 
@@ -108,6 +122,7 @@ pub async fn native_hedon_disable(
 pub async fn native_hedon_enable(
     vc_state: tauri::State<'_, VCStateMutex>,
 ) -> Result<(), VCFeError> {
+    let _one_at_a_time = ON_OFF.lock().await;
     let mut vc_lock = vc_state.0.lock();
 
     if let RunningState::Running = vc_lock.running {
@@ -214,55 +229,44 @@ pub async fn native_hedon_start_bt_scan(
 ) -> Result<(), VCFeError> {
     #[cfg(target_os = "linux")]
     crate::util::bluez::forget_unused_devices();
-    let vc_lock = vc_state.0.lock();
+    // Waits for Buttplug without holding the state lock, so panic, OSC and
+    // the window aren't held up while Bluetooth is slow to answer
+    let start = {
+        let vc_lock = vc_state.0.lock();
+        let Some(bpc) = vc_lock.bp_client.as_ref() else {
+            return Err(VCFeError::ToyServiceNotRunning);
+        };
+        if let Err(e) = vc_lock
+            .tme_send_tx
+            .send(ToyManagementEvent::Sig(TmSig::StartListening(
+                vc_lock.config.networking.clone(),
+            )))
+        {
+            logerr!("Failed to send StartListening sig to tmh.");
+            return Err(VCFeError::StartScanFailure(e.to_string()));
+        }
+        info!("StartListening sent to TMH. Trying to start scanning..");
+        bpc.start_scanning()
+    };
 
-    if vc_lock.bp_client.is_none() {
-        return Err(VCFeError::ToyServiceNotRunning);
-    }
-
-    if let Err(e) = vc_lock
-        .tme_send_tx
-        .send(ToyManagementEvent::Sig(TmSig::StartListening(
-            vc_lock.config.networking.clone(),
-        )))
-    {
-        logerr!("Failed to send StartListening sig to tmh.");
-        return Err(VCFeError::StartScanFailure(e.to_string()));
-    }
-
-    info!("StartListening sent to TMH. Trying to start scanning..");
-
-    if let Err(e) = vc_lock
-        .bp_client
-        .as_ref()
-        .expect("checked above")
-        .start_scanning()
-        .await
-    {
+    if let Err(e) = start.await {
         logerr!("Failed to scan for bluetooth devices: {}", e);
         return Err(VCFeError::StartScanFailure(e.to_string()));
     }
     info!("Started Scanning..");
-    scan::stop_after_scan_length(&vc_lock, vc_state.0.clone());
+    scan::stop_after_scan_length(&vc_state.0.lock(), vc_state.0.clone());
     Ok(())
 }
 
 pub async fn native_hedon_stop_bt_scan(
     vc_state: tauri::State<'_, VCStateMutex>,
 ) -> Result<(), VCFeError> {
-    let vc_lock = vc_state.0.lock();
+    let stop = match vc_state.0.lock().bp_client.as_ref() {
+        Some(bpc) => bpc.stop_scanning(),
+        None => return Err(VCFeError::ToyServiceNotRunning),
+    };
 
-    if vc_lock.bp_client.is_none() {
-        return Err(VCFeError::ToyServiceNotRunning);
-    }
-
-    if let Err(e) = vc_lock
-        .bp_client
-        .as_ref()
-        .expect("checked above")
-        .stop_scanning()
-        .await
-    {
+    if let Err(e) = stop.await {
         logerr!("Failed to stop scan for bluetooth devices: {}", e);
         return Err(VCFeError::StopScanFailure(e.to_string()));
     }
