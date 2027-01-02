@@ -782,14 +782,16 @@ mod reset_tests {
 
     #[test]
     fn reset_keeps_the_saved_intiface_addresses() {
-        let mut current = HedonConfig::default();
-        current.toy_connection = ToyConnection::Intiface {
-            address: "ws://192.168.1.20:12345".into(),
+        let current = HedonConfig {
+            toy_connection: ToyConnection::Intiface {
+                address: "ws://192.168.1.20:12345".into(),
+            },
+            intiface_addresses: vec![SavedAddress {
+                address: "ws://192.168.1.20:12345".into(),
+                name: "Phone".into(),
+            }],
+            ..Default::default()
         };
-        current.intiface_addresses = vec![SavedAddress {
-            address: "ws://192.168.1.20:12345".into(),
-            name: "Phone".into(),
-        }];
 
         let reset = reset_config(&current);
         assert_eq!(reset.toy_connection, ToyConnection::Local);

@@ -119,7 +119,7 @@ impl HedonState {
 
         let (reporter, notices) = ErrorReporter::channel();
 
-        let state = Self {
+        Self {
             app_handle: None,
             identifier: String::new(),
             config,
@@ -168,9 +168,7 @@ impl HedonState {
             //======================================
             // Async runtime
             async_rt,
-        };
-
-        state
+        }
     }
 
     /// The toy manager. main.rs creates it at startup, before the window

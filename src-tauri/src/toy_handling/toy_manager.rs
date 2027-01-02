@@ -170,7 +170,7 @@ impl ToyManager {
     fn fetoy_vec_from_offline_toys(&self) -> Vec<FeVCToy> {
         let mut offline_toy_vec = Vec::new();
 
-        for (_toy_key, config) in self.configs.iter() {
+        for config in self.configs.values() {
             if self.check_toy_online(&config.toy_name) {
                 continue;
             }

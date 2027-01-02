@@ -297,7 +297,7 @@ mod tests {
                 (
                     "/avatar/parameters/OGB/Plug/zw_ris_sps/LengthMult2".to_owned(),
                     // VRChat's values are 32-bit floats
-                    Signal::Float(17.3739777_f32 as f64)
+                    Signal::Float(17.373_978_f32 as f64)
                 ),
                 ("/avatar/parameters/Toggle".to_owned(), Signal::Bool(true)),
             ]

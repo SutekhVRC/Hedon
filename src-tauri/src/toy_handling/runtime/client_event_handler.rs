@@ -83,7 +83,7 @@ async fn read_battery_later(
             .notification()
             .builder()
             .title("Toy Connected")
-            .body(format!("{} ({})", toy.toy_name, toy.toy_power.to_string()).as_str())
+            .body(format!("{} ({})", toy.toy_name, toy.toy_power).as_str())
             .show()
         {
             warn!("Couldn't show a desktop notification: {}", e);
@@ -251,14 +251,11 @@ pub async fn client_event_handler(
                             #[cfg(target_os = "linux")]
                             crate::util::bluez::forget_unused_devices();
                             let vc_lock = hedon_state_pointer.lock();
-                            if vc_lock.bp_client.is_some() && vc_lock.config.scan_on_disconnect {
-                                vc_lock.async_rt.spawn(
-                                    vc_lock
-                                        .bp_client
-                                        .as_ref()
-                                        .expect("checked above")
-                                        .start_scanning(),
-                                );
+                            if let (Some(bpc), true) = (
+                                vc_lock.bp_client.as_ref(),
+                                vc_lock.config.scan_on_disconnect,
+                            ) {
+                                vc_lock.async_rt.spawn(bpc.start_scanning());
                                 scan::stop_after_scan_length(&vc_lock, hedon_state_pointer.clone());
                             }
 

@@ -369,8 +369,10 @@ mod tests {
 
     #[test]
     fn a_good_config_loads_without_a_notice() {
-        let mut saved = HedonConfig::default();
-        saved.theme = "other".to_owned();
+        let saved = HedonConfig {
+            theme: "other".to_owned(),
+            ..Default::default()
+        };
         let path = temp_config("good", &serde_json::to_string(&saved).unwrap());
         let (reporter, mut notices) = ErrorReporter::channel();
 

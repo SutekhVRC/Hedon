@@ -757,9 +757,8 @@ impl VCToyFeatures {
     pub fn get_feature_linear_count(&self) -> usize {
         let mut count = 0;
         for f in self.features.iter() {
-            match f.feature_type {
-                VCFeatureType::Linear => count += 1,
-                _ => {}
+            if f.feature_type == VCFeatureType::Linear {
+                count += 1
             }
         }
         count
@@ -768,9 +767,8 @@ impl VCToyFeatures {
     pub fn get_feature_rotator_count(&self) -> usize {
         let mut count = 0;
         for f in self.features.iter() {
-            match f.feature_type {
-                VCFeatureType::Rotator => count += 1,
-                _ => {}
+            if f.feature_type == VCFeatureType::Rotator {
+                count += 1
             }
         }
         count
