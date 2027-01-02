@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    frontend::{frontend_types::FePenetrationSystem, FromFrontend, ToBackend, ToFrontend},
+    frontend::{frontend_types::FePenetrationSystem, ApplyFrontend, ToBackend, ToFrontend},
     toy_handling::toyops::{ProcessingMode, VCFeatureType},
 };
 
@@ -70,10 +70,10 @@ impl ToFrontend<FePenetrationSystem> for PenetrationSystem {
     }
 }
 
-impl FromFrontend<FePenetrationSystem> for PenetrationSystem {
+impl ApplyFrontend<FePenetrationSystem> for PenetrationSystem {
     type OutputType = ();
 
-    fn from_frontend(&mut self, frontend_type: FePenetrationSystem) -> Self::OutputType {
+    fn apply_frontend(&mut self, frontend_type: FePenetrationSystem) -> Self::OutputType {
         self.pen_system_type = frontend_type.pen_system_type;
         let backend_pspm = frontend_type.pen_system_processing_mode.to_backend();
         self.pen_system_processing_mode = backend_pspm;

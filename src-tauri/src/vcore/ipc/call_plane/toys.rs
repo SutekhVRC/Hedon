@@ -25,7 +25,7 @@ pub fn native_alter_toy(
         let vc_lock = vc_state.0.lock();
         let res = vc_lock
             .tme_send_tx
-            .send(ToyManagementEvent::Tu(ToyUpdate::AlterToy(altered)));
+            .send(ToyManagementEvent::Tu(Box::new(ToyUpdate::Alter(altered))));
         emit_toy_event(&app_handle, FeToyEvent::Update(alter_clone.to_fe()));
         res
     };
@@ -54,7 +54,7 @@ pub fn native_reload_toy_settings(app_handle: &tauri::AppHandle) {
         emit_toy_event(app_handle, FeToyEvent::Update(toy.to_fe()));
         if vc_lock
             .tme_send_tx
-            .send(ToyManagementEvent::Tu(ToyUpdate::AlterToy(toy)))
+            .send(ToyManagementEvent::Tu(Box::new(ToyUpdate::Alter(toy))))
             .is_err()
         {
             warn!("Couldn't apply reloaded toy settings: the toy handler has stopped");
@@ -121,7 +121,8 @@ pub fn native_simulate_device_feature(
                         let toy = toy.clone();
                         vc_lock.async_rt.spawn(async move {
                             let _ = handle_clone.stop().await;
-                            let _ = tx.send(ToyManagementEvent::Tu(ToyUpdate::AlterToy(toy)));
+                            let _ =
+                                tx.send(ToyManagementEvent::Tu(Box::new(ToyUpdate::Alter(toy))));
                         });
                     } else {
                         stroke_test(
@@ -144,11 +145,8 @@ pub fn native_simulate_device_feature(
                     vc_lock.async_rt.spawn(command_toy(
                         handle_clone,
                         toy.layout.clone(),
-                        feature.feature_type,
+                        feature.clone(),
                         float_level,
-                        feature.feature_index,
-                        feature.flip_input_float,
-                        feature.feature_levels,
                         vc_lock.safety.clone(),
                     ));
                 }

@@ -46,13 +46,17 @@ pub(crate) fn clamp_and_flip(
 pub async fn command_toy(
     dev: Arc<ButtplugClientDevice>,
     layout: LegacyLayout,
-    feature_type: VCFeatureType,
+    feature: VCToyFeature,
     float_level: f64,
-    feature_index: u32,
-    flip_float: bool,
-    feature_levels: LevelTweaks,
     safety: SafetyLayer,
 ) {
+    let VCToyFeature {
+        feature_type,
+        feature_index,
+        flip_input_float: flip_float,
+        feature_levels,
+        ..
+    } = feature;
     let Some(actuator) = actuator_for(&layout, feature_type, feature_index) else {
         warn!(
             "Test: the toy has no actuator for {:?} {}",

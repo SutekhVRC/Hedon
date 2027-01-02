@@ -194,7 +194,9 @@ pub async fn client_event_handler(
                     trace!("Toy inserted into HedonState toys");
 
                     if tme_send
-                        .send(ToyManagementEvent::Tu(ToyUpdate::AddToy(toy.clone())))
+                        .send(ToyManagementEvent::Tu(Box::new(ToyUpdate::Add(
+                            toy.clone(),
+                        ))))
                         .is_err()
                     {
                         report_runtime_stopped(&reporter, &toy.toy_name);
@@ -223,7 +225,9 @@ pub async fn client_event_handler(
                     if let Some(toy) = toy {
                         trace!("Removed toy from HedonState toys");
                         if tme_send
-                            .send(ToyManagementEvent::Tu(ToyUpdate::RemoveToy(dev.index())))
+                            .send(ToyManagementEvent::Tu(Box::new(ToyUpdate::Remove(
+                                dev.index(),
+                            ))))
                             .is_err()
                         {
                             report_runtime_stopped(&reporter, &toy.toy_name);

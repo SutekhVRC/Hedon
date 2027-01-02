@@ -30,9 +30,9 @@ use crate::{
 
 #[derive(Clone, Debug)]
 pub enum ToyUpdate {
-    AlterToy(VCToy),
-    RemoveToy(u32),
-    AddToy(VCToy),
+    Alter(VCToy),
+    Remove(u32),
+    Add(VCToy),
 }
 
 #[derive(Debug)]
@@ -50,7 +50,7 @@ pub enum TmSig {
 
 #[derive(Debug)]
 pub enum ToyManagementEvent {
-    Tu(ToyUpdate),
+    Tu(Box<ToyUpdate>),
     Sig(TmSig),
 }
 

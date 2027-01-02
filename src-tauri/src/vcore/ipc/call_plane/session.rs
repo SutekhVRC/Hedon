@@ -7,6 +7,10 @@ use super::*;
 /// that gap.
 static ON_OFF: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
+#[allow(
+    clippy::await_holding_lock,
+    reason = "the awaits under the lock are on Hedon's own tasks and channel, which answer at once; Buttplug is awaited with the lock let go"
+)]
 pub async fn native_hedon_disable(
     vc_state: tauri::State<'_, VCStateMutex>,
 ) -> Result<(), VCFeError> {
@@ -67,6 +71,10 @@ pub async fn native_hedon_disable(
     Ok(())
 }
 
+#[allow(
+    clippy::await_holding_lock,
+    reason = "the awaits under the lock are on Hedon's own tasks and channel, which answer at once; Buttplug is awaited with the lock let go"
+)]
 pub async fn native_hedon_enable(
     vc_state: tauri::State<'_, VCStateMutex>,
 ) -> Result<(), VCFeError> {

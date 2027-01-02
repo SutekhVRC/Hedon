@@ -14,7 +14,7 @@ pub trait ToFrontend<F> {
     fn to_frontend(&self) -> Self::OutputType;
 }
 
-pub trait FromFrontend<F> {
+pub trait ApplyFrontend<F> {
     type OutputType;
-    fn from_frontend(&mut self, frontend_type: F) -> Self::OutputType;
+    fn apply_frontend(&mut self, frontend_type: F) -> Self::OutputType;
 }
